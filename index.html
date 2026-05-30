@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>KRONOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:#080808;color:#f0f0f0;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;}
+
+:root{
+  --bg:#080808;--s1:#111111;--s2:#181818;--s3:#222222;
+  --b1:#2a2a2a;--b2:#363636;--b3:#444444;
+  --text:#f2f2f2;--g1:#888888;--g2:#505050;--g3:#303030;
+  --font-display:'Syne',sans-serif;
+  --radius:10px;--radius-sm:7px;--radius-xs:5px;
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --ease:cubic-bezier(.4,0,.2,1);
+  --shadow:0 2px 16px rgba(0,0,0,.5);
+  --shadow-lg:0 8px 40px rgba(0,0,0,.8);
+  --shadow-xl:0 24px 80px rgba(0,0,0,.95);
+}
+
+/* ── Scrollbars ── */
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:99px;}
+
+input,select,textarea{font-family:'DM Sans',sans-serif;color:var(--text);}
+input::placeholder,textarea::placeholder{color:var(--g2);}
+input[type=date]::-webkit-calendar-picker-indicator,
+input[type=time]::-webkit-calendar-picker-indicator{filter:invert(.4);cursor:pointer;}
+select{-webkit-appearance:none;}
+button{font-family:'DM Sans',sans-serif;cursor:pointer;}
+
+/* ── Layout ── */
+#app{display:flex;height:100vh;width:100vw;overflow:hidden;}
+
+/* ── Sidebar ── */
+#sidebar{
+  width:52px;background:var(--s1);border-right:1px solid var(--b1);
+  display:flex;flex-direction:column;align-items:center;
+  padding:22px 0;flex-shrink:0;height:100vh;position:relative;z-index:10;
+  transition:width .28s var(--ease);
+}
+#sidebar.open{width:216px;}
+#sidebar.open .nav-label{opacity:1;transform:translateX(0);}
+#sidebar.open .sidebar-logo{letter-spacing:.2em;font-size:12px;}
+.sidebar-logo{font-family:var(--font-display);font-size:15px;font-weight:800;letter-spacing:.26em;color:var(--text);margin-bottom:36px;white-space:nowrap;overflow:hidden;transition:all .28s var(--ease);cursor:pointer;}
+.nav-item{width:100%;display:flex;align-items:center;padding:10px 16px;gap:14px;cursor:pointer;color:var(--g2);border-left:2px solid transparent;transition:color .18s,background .18s,border-color .18s;position:relative;white-space:nowrap;overflow:hidden;border-radius:0;}
+.nav-item:hover{color:var(--g1);background:rgba(255,255,255,.04);}
+.nav-item.active{color:var(--text);border-left-color:var(--text);background:rgba(255,255,255,.06);}
+.nav-icon{font-size:13px;flex-shrink:0;width:20px;text-align:center;}
+.nav-label{font-size:10px;font-weight:600;opacity:0;transition:opacity .2s,transform .22s var(--ease);letter-spacing:.1em;text-transform:uppercase;transform:translateX(-10px);}
+#sidebar.open .nav-label{opacity:1;transform:translateX(0);}
+.sidebar-bottom{margin-top:auto;width:100%;}
+.nav-badge{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:var(--text);color:var(--bg);font-size:9px;font-weight:800;border-radius:3px;padding:1px 5px;min-width:16px;text-align:center;}
+
+/* ── Main ── */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── Topbar ── */
+#topbar{height:50px;background:var(--s1);border-bottom:1px solid var(--b1);display:flex;align-items:center;padding:0 24px;gap:14px;flex-shrink:0;backdrop-filter:blur(12px);}
+.page-title{font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;flex:1;color:var(--g2);}
+.topbar-items{display:flex;align-items:center;gap:8px;}
+.time-display{font-size:11px;color:var(--g2);letter-spacing:.08em;font-variant-numeric:tabular-nums;}
+.xp-pill{background:var(--s2);border:1px solid var(--b1);border-radius:5px;padding:4px 10px;font-size:9px;font-weight:700;color:var(--g1);letter-spacing:.1em;text-transform:uppercase;transition:background .15s;}
+.xp-pill:hover{background:var(--s3);}
+.top-btn{width:32px;height:32px;border-radius:var(--radius-sm);background:transparent;border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s;color:var(--g2);}
+.top-btn:hover{background:var(--s2);color:var(--g1);}
+.user-chip{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--b1);border-radius:var(--radius-sm);padding:5px 12px;cursor:pointer;transition:all .15s;}
+.user-chip:hover{background:var(--s3);border-color:var(--b2);}
+.avatar{width:24px;height:24px;border-radius:6px;background:var(--text);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--bg);flex-shrink:0;}
+.user-name{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--g1);}
+.lang-select{background:transparent;border:1px solid var(--b1);border-radius:4px;padding:3px 8px;font-size:10px;color:var(--g2);outline:none;}
+
+/* ── Content ── */
+#content{flex:1;overflow-y:auto;overflow-x:hidden;padding:28px;}
+
+/* ── Cards ── */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--radius);padding:20px;transition:border-color .2s;}
+.card+.card{margin-top:12px;}
+.card-inner{background:var(--s2);border:1px solid var(--b1);border-radius:var(--radius-sm);padding:14px;}
+
+/* ── Grids ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+
+/* ── Section label ── */
+.section-label{font-size:9px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--g2);margin-bottom:14px;}
+
+/* ── Progress bar ── */
+.pbar{height:2px;background:var(--b1);border-radius:99px;overflow:hidden;}
+.pbar-fill{height:100%;border-radius:99px;background:var(--text);transition:width .5s var(--ease);}
+
+/* ── Inputs ── */
+.inp{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:var(--radius-sm);padding:11px 13px;color:var(--text);font-size:13px;outline:none;transition:border-color .18s,box-shadow .18s;line-height:1.5;}
+.inp:focus{border-color:var(--b3);box-shadow:0 0 0 3px rgba(255,255,255,.04);}
+textarea.inp{resize:vertical;min-height:80px;}
+.inp-label{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--g2);margin-bottom:7px;display:block;}
+
+/* ── Buttons ── */
+.btn{border:none;border-radius:var(--radius-sm);padding:10px 18px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;transition:all .18s var(--ease);position:relative;overflow:hidden;}
+.btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:background .15s;}
+.btn:active::after{background:rgba(255,255,255,.08);}
+.btn-red{background:var(--text);color:var(--bg);}
+.btn-red:hover{background:#e0e0e0;transform:translateY(-1px);box-shadow:0 4px 16px rgba(255,255,255,.1);}
+.btn-red:active{transform:translateY(0);}
+.btn-ghost{background:var(--s2);color:var(--g1);border:1px solid var(--b2);}
+.btn-ghost:hover{color:var(--text);border-color:var(--b3);background:var(--s3);}
+.btn-sm{padding:6px 12px;font-size:9px;}
+.btn:disabled{opacity:.2;cursor:not-allowed;transform:none !important;}
+
+/* ── Tags ── */
+.tag{display:inline-flex;align-items:center;padding:3px 7px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+
+/* ── Divider ── */
+.div{height:1px;background:var(--b1);margin:14px 0;}
+
+/* ── Checkbox ── */
+.chk{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--b3);background:transparent;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s var(--spring);}
+.chk:hover{border-color:var(--g2);transform:scale(1.1);}
+.chk.on{background:var(--text);border-color:var(--text);transform:scale(1);}
+.chk-dot{width:7px;height:7px;background:var(--bg);border-radius:1.5px;}
+
+/* ── Streak ── */
+.streak-num{color:var(--text);font-weight:700;}
+
+/* ── Habit heatmap ── */
+.hmap{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:9px;}
+.hmap-cell{aspect-ratio:1;border-radius:3px;background:var(--b1);transition:background .2s;}
+.hmap-cell.done{background:var(--g1);}
+.hmap-cell.today{outline:1.5px solid var(--g1);outline-offset:1px;}
+
+/* ── Focus timer ── */
+.focus-time{font-family:var(--font-display);font-size:68px;font-weight:700;letter-spacing:-2px;line-height:1;}
+
+/* ── Board ── */
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.board-col{background:var(--s1);border:1px solid var(--b1);border-radius:var(--radius);padding:16px;min-height:280px;}
+.board-card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--radius-sm);padding:13px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,transform .18s var(--ease),box-shadow .18s;}
+.board-card:hover{border-color:var(--b2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,.4);}
+
+/* ── iOS-style Modal System ── */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:400;
+  background:rgba(0,0,0,0);
+  display:flex;align-items:flex-end;justify-content:center;
+  animation:backdropIn .28s var(--ease) forwards;
+}
+@keyframes backdropIn{to{background:rgba(0,0,0,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}}
+
+.modal-sheet{
+  width:100%;max-width:560px;
+  background:#1a1a1a;
+  border:1px solid var(--b2);
+  border-radius:20px 20px 0 0;
+  padding:0;
+  max-height:92vh;
+  display:flex;flex-direction:column;
+  animation:sheetUp .38s var(--spring) forwards;
+  box-shadow:0 -8px 48px rgba(0,0,0,.8);
+  overflow:hidden;
+}
+@keyframes sheetUp{from{transform:translateY(100%);opacity:.6;}to{transform:translateY(0);opacity:1;}}
+
+.modal-sheet.closing{animation:sheetDown .28s var(--ease) forwards;}
+@keyframes sheetDown{to{transform:translateY(110%);opacity:0;}}
+
+.modal-handle{width:36px;height:4px;background:var(--b3);border-radius:99px;margin:12px auto 4px;flex-shrink:0;}
+.modal-header{padding:16px 20px 12px;border-bottom:1px solid var(--b1);flex-shrink:0;}
+.modal-title{font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--text);}
+.modal-subtitle{font-size:12px;color:var(--g1);margin-top:3px;line-height:1.5;}
+.modal-body{padding:20px;overflow-y:auto;flex:1;}
+.modal-body::-webkit-scrollbar{width:2px;}
+.modal-body::-webkit-scrollbar-thumb{background:var(--b2);}
+.modal-footer{padding:16px 20px;border-top:1px solid var(--b1);display:flex;gap:8px;flex-shrink:0;background:#1a1a1a;}
+
+/* Auto-padding for modal content that isn't using explicit modal-body */
+.modal-sheet > *:not(.modal-handle):not(.modal-header):not(.modal-body):not(.modal-footer){
+  padding:20px;overflow-y:auto;
+}
+
+/* ── Fullscreen Modal — for complex forms ── */
+.modal-fs-backdrop{
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  z-index:2000;
+  background:#0e0e0e;
+  animation:fsIn .2s var(--ease) forwards;
+  display:flex;flex-direction:column;
+}
+@keyframes fsIn{from{opacity:0;}to{opacity:1;}}
+.modal-fs-backdrop.closing{animation:fsOut .18s var(--ease) forwards;}
+@keyframes fsOut{to{opacity:0;}}
+
+.modal-fs-topbar{
+  height:52px;background:#131313;border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;padding:0 36px;gap:16px;flex-shrink:0;
+}
+.modal-fs-title{font-family:var(--font-display);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;flex:1;color:var(--g1);}
+.modal-fs-body{
+  flex:1;overflow-y:auto;padding:40px 48px;
+}
+.modal-fs-body::-webkit-scrollbar{width:3px;}
+.modal-fs-body::-webkit-scrollbar-thumb{background:var(--b2);border-radius:99px;}
+.modal-fs-inner{max-width:880px;margin:0 auto;width:100%;}
+.modal-fs-footer{
+  padding:18px 48px;border-top:1px solid var(--b1);background:#131313;
+  display:flex;gap:12px;flex-shrink:0;
+}
+.modal-fs-footer-inner{max-width:880px;margin:0 auto;width:100%;display:flex;gap:12px;}
+
+/* ── Finance ── */
+.fin-kpi{background:var(--s2);border:1px solid var(--b1);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:4px;transition:background .2s;}
+.fin-kpi:hover{background:var(--s3);}
+.fin-kpi-val{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:-.5px;line-height:1;}
+.fin-kpi-lbl{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--g2);margin-top:4px;}
+.txn-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--b1);transition:background .15s;}
+.txn-row:last-child{border-bottom:none;}
+.txn-icon{width:36px;height:36px;border-radius:8px;background:var(--s2);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+
+/* ── Quad picker ── */
+.quad-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.quad-cell{border-radius:var(--radius-sm);padding:14px 12px;cursor:pointer;border:1.5px solid var(--b1);transition:all .2s var(--ease);text-align:left;background:transparent;}
+.quad-cell:hover{border-color:var(--b3);background:var(--s2);transform:translateY(-1px);}
+.quad-cell.selected{border-color:var(--text);background:var(--s2);}
+.quad-cell-label{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text);margin-bottom:4px;}
+.quad-cell-sub{font-size:10px;color:var(--g2);line-height:1.4;}
+.quad-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;border:1px solid var(--b2);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--g1);background:var(--s3);}
+
+/* ── KPI ── */
+.kpi-value{font-family:var(--font-display);font-size:28px;font-weight:700;line-height:1;letter-spacing:-.5px;}
+.kpi-label{font-size:9px;color:var(--g2);margin-top:8px;letter-spacing:.12em;text-transform:uppercase;}
+
+/* ── Toast — iOS style ── */
+#toast-area{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{
+  background:rgba(30,30,30,.92);
+  border:1px solid var(--b2);
+  border-radius:12px;
+  padding:12px 16px;
+  display:flex;gap:10px;align-items:flex-start;
+  min-width:220px;max-width:320px;
+  pointer-events:auto;
+  box-shadow:0 4px 24px rgba(0,0,0,.6);
+  backdrop-filter:blur(12px);
+  animation:toastIn .32s var(--spring) both;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(24px) scale(.95);}to{opacity:1;transform:translateX(0) scale(1);}}
+.toast-icon{font-size:14px;flex-shrink:0;color:var(--g1);}
+.toast-t{font-size:12px;font-weight:700;margin-bottom:2px;letter-spacing:.01em;}
+.toast-b{font-size:11px;color:var(--g1);line-height:1.5;}
+
+/* ── Auth ── */
+.auth-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px;}
+.auth-card{width:100%;max-width:340px;}
+.auth-logo{font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:.14em;margin-bottom:4px;color:var(--text);}
+.auth-sub{font-size:9px;color:var(--g2);margin-bottom:28px;letter-spacing:.14em;text-transform:uppercase;}
+.auth-tab{flex:1;background:none;border:none;padding:11px 0;font-size:10px;font-weight:700;color:var(--g2);letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid transparent;transition:all .18s;}
+.auth-tab.on{color:var(--text);border-bottom-color:var(--text);}
+
+/* ── Splash ── */
+.splash{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.splash-word{display:flex;gap:1px;margin-bottom:16px;}
+.splash-l{font-family:var(--font-display);font-size:52px;font-weight:800;letter-spacing:-1px;color:var(--text);opacity:0;}
+.splash-line{height:1px;background:var(--text);width:0;margin-bottom:14px;transition:width .4s var(--ease);}
+.splash-sub{font-size:9px;letter-spacing:.36em;text-transform:uppercase;color:var(--g2);opacity:0;}
+
+/* ── Rank ── */
+.rank-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
+
+/* ── Ring SVG ── */
+.ring-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;}
+.ring-inner{position:absolute;text-align:center;}
+
+/* ── Page transitions ── */
+.fade-in{animation:pageIn .22s var(--ease) both;}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── Quad dropdown ── */
+.quad-select{position:relative;display:inline-block;}
+.quad-select-btn{background:var(--s2);border:1px solid var(--b1);border-radius:4px;padding:3px 8px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--g2);cursor:pointer;transition:all .15s;}
+.quad-select-btn:hover{border-color:var(--b2);color:var(--g1);}
+.quad-dropdown{position:absolute;right:0;top:calc(100% + 4px);background:var(--s2);border:1px solid var(--b2);border-radius:8px;z-index:50;min-width:180px;box-shadow:var(--shadow-lg);overflow:hidden;animation:dropIn .2s var(--spring);}
+@keyframes dropIn{from{opacity:0;transform:translateY(-6px) scale(.97);}to{opacity:1;transform:translateY(0) scale(1);}}
+.quad-option{padding:10px 14px;font-size:11px;font-weight:500;cursor:pointer;letter-spacing:.03em;transition:background .1s;border-bottom:1px solid var(--b1);}
+.quad-option:last-child{border-bottom:none;}
+.quad-option:hover{background:var(--s3);}
+.quad-option.active{color:var(--text);}
+
+/* ── Tour ── */
+.tour-spotlight{position:fixed;z-index:901;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.78);pointer-events:none;transition:all .38s var(--ease);}
+.tour-card{position:fixed;z-index:902;background:#1c1c1e;border:1px solid var(--b2);border-radius:16px;width:300px;box-shadow:var(--shadow-xl);animation:sheetUp .32s var(--spring) both;}
+.tour-step-dot{width:6px;height:6px;border-radius:50%;background:var(--b2);transition:all .2s var(--spring);}
+.tour-step-dot.on{background:var(--text);transform:scale(1.3);}
+
+/* ── Responsive ── */
+@media(max-width:640px){
+  .grid-4{grid-template-columns:repeat(2,1fr);}
+  .grid-3{grid-template-columns:1fr;}
+  .grid-2{grid-template-columns:1fr;}
+  .board{grid-template-columns:1fr;}
+  #content{padding:16px;}
+  .modal-sheet{max-width:100%;border-radius:20px 20px 0 0;}
+}
+</style>
+</head>
+<body>
+<div id="toast-area"></div>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+// ─── No React.StrictMode (prevents double-render flicker) ───────────────────
+const {useState,useEffect,useRef,useCallback,useMemo,memo}=React;
+
+// ─── Storage ────────────────────────────────────────────────────────────────
+// Storage with in-memory fallback for file:// protocol
+const _memStore={};
+const _useLS=(()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return true;}catch{return false;}})();
+const DB={
+  get:(k,fb)=>{
+    try{
+      if(_useLS){const v=localStorage.getItem('kro2_'+k);return v!=null?JSON.parse(v):fb;}
+      return k in _memStore?_memStore[k]:fb;
+    }catch{return fb;}
+  },
+  set:(k,v)=>{
+    try{
+      if(_useLS)localStorage.setItem('kro2_'+k,JSON.stringify(v));
+      else _memStore[k]=v;
+    }catch{_memStore[k]=v;}
+  },
+};
+
+// ─── Toast (imperative, no re-render) ───────────────────────────────────────
+let _tid=0;
+function toast(title,body='',icon='·'){
+  const c=document.getElementById('toast-area');if(!c)return;
+  const el=document.createElement('div');el.className='toast';
+  el.innerHTML=`<div class="toast-icon">${icon}</div><div><div class="toast-t">${title}</div>${body?`<div class="toast-b">${body}</div>`:''}</div>`;
+  c.appendChild(el);
+  setTimeout(()=>el.remove(),3200);
+}
+function notif(title,body){
+  if(Notification.permission==='granted')new Notification('KRONOS · '+title,{body});
+  toast(title,body,'○');
+}
+
+// ─── Audio ──────────────────────────────────────────────────────────────────
+let _actx=null,_nodes=[];
+function audio(){if(!_actx)_actx=new(window.AudioContext||window.webkitAudioContext)();return _actx;}
+function stopAudio(){_nodes.forEach(n=>{try{n.stop();}catch{}});_nodes=[];}
+function alarm(){
+  const c=audio();if(c.state==='suspended')c.resume();
+  [523,659,784,1047].forEach((f,i)=>{
+    const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.15;
+    o.frequency.value=f;o.type='sine';
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+.35);
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.35);
+  });
+}
+function playSound(type){
+  stopAudio();if(!type)return;
+  const c=audio();if(c.state==='suspended')c.resume();
+  const buf=c.createBuffer(1,c.sampleRate*4,c.sampleRate);
+  const d=buf.getChannelData(0);
+  if(type==='rain'){
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0;
+    for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555;b1=.99332*b1+w*.0751;b2=.969*b2+w*.154;b3=.865*b3+w*.311;b4=.55*b4+w*.533;b5=-.7616*b5-w*.017;d[i]=(b0+b1+b2+b3+b4+b5)*0.1;}
+    const s=c.createBufferSource();s.buffer=buf;s.loop=true;
+    const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;
+    const g=c.createGain();g.gain.value=.55;
+    s.connect(f);f.connect(g);g.connect(c.destination);s.start();_nodes.push(s);
+  }else if(type==='ocean'){
+    for(let i=0;i<d.length;i++){const wave=Math.sin(i/c.sampleRate*.12)*.5+.5;d[i]=(Math.random()*2-1)*wave*.25;}
+    const s=c.createBufferSource();s.buffer=buf;s.loop=true;
+    const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=700;
+    const g=c.createGain();g.gain.value=.7;
+    s.connect(f);f.connect(g);g.connect(c.destination);s.start();_nodes.push(s);
+  }else if(type==='fire'){
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.random()*.35;
+    const s=c.createBufferSource();s.buffer=buf;s.loop=true;
+    const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=1000;
+    const g=c.createGain();g.gain.value=.5;
+    s.connect(f);f.connect(g);g.connect(c.destination);s.start();_nodes.push(s);
+  }else if(type==='cafe'){
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);
+    const s=c.createBufferSource();s.buffer=buf;s.loop=true;
+    const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=380;f.Q.value=.4;
+    const g=c.createGain();g.gain.value=.2;
+    s.connect(f);f.connect(g);g.connect(c.destination);s.start();_nodes.push(s);
+  }else if(type==='forest'){
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.04;
+    const s=c.createBufferSource();s.buffer=buf;s.loop=true;
+    const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=3000;
+    const g=c.createGain();g.gain.value=.4;
+    s.connect(f);f.connect(g);g.connect(c.destination);s.start();_nodes.push(s);
+  }
+}
+
+// ─── XP ─────────────────────────────────────────────────────────────────────
+const RANKS=[
+  {min:0,label:'I',color:'#555'},
+  {min:500,label:'II',color:'#666'},
+  {min:1500,label:'III',color:'#808080'},
+  {min:3500,label:'IV',color:'#a0a0a0'},
+  {min:7500,label:'V',color:'#c0c0c0'},
+  {min:15000,label:'VI',color:'#f0f0f0'},
+];
+function getRank(xp){let r=RANKS[0];for(const x of RANKS)if(xp>=x.min)r=x;return r;}
+
+// ─── Defaults ────────────────────────────────────────────────────────────────
+const EMPTY_TASKS=[
+  {id:1,text:'Revisar propuesta del cliente',energy:'alta',quad:0,done:false,cat:'trabajo',time:'09:00'},
+  {id:2,text:'Planificar objetivos de la semana',energy:'alta',quad:1,done:false,cat:'trabajo',time:'10:00'},
+  {id:3,text:'Leer 20 minutos',energy:'baja',quad:1,done:false,cat:'personal',time:'21:00'},
+];
+const EMPTY_HABITS=[
+  {id:1,name:'Meditación',emoji:'🧘',streak:0,history:[],time:'07:00'},
+  {id:2,name:'Ejercicio',emoji:'💪',streak:0,history:[],time:'07:30'},
+  {id:3,name:'Lectura',emoji:'📖',streak:0,history:[],time:'21:00'},
+  {id:4,name:'Hidratación',emoji:'💧',streak:0,history:[],time:''},
+];
+const EMPTY_GOALS=[
+  {id:1,title:'Proyecto principal',current:0,target:10,unit:'etapas',deadline:'',emoji:'🎯',actions:[]},
+];
+const EMPTY_PROJ=[
+  {id:1,title:'Rediseño identidad',tag:'Diseño',col:'progress',steps:[{id:1,t:'Investigación',d:true},{id:2,t:'Wireframes',d:false}]},
+  {id:2,title:'Campaña Q2',tag:'Marketing',col:'pending',steps:[{id:1,t:'Brief',d:false}]},
+  {id:3,title:'Migración servidor',tag:'Sistema',col:'done',steps:[{id:1,t:'Configuración',d:true}]},
+];
+
+const AREAS=['trabajo','personal','salud','educación','finanzas','hogar','social'];
+const QLABELS=['Urgente · Importante','Importante · No urgente','Urgente · No importante','No urgente · No importante'];
+const SOUNDS=[{id:'rain',label:'Lluvia'},{id:'ocean',label:'Océano'},{id:'fire',label:'Chimenea'},{id:'cafe',label:'Cafetería'},{id:'forest',label:'Bosque'},{id:null,label:'Silencio'}];
+
+// ─── Splash (stable, no state changes during render) ────────────────────────
+function Splash({onDone}){
+  const ref=useRef(null);
+  useEffect(()=>{
+    const el=ref.current;if(!el)return;
+    const letters=el.querySelectorAll('.splash-l');
+    const line=el.querySelector('.splash-line');
+    const sub=el.querySelector('.splash-sub');
+    let t=[];
+    letters.forEach((l,i)=>{t.push(setTimeout(()=>{l.style.opacity='1';l.style.transform='translateY(0)';l.style.transition=`opacity .4s ease ${i*.06}s, transform .4s ease ${i*.06}s`;l.style.transform='none';},100));});
+    t.push(setTimeout(()=>{if(line)line.style.width='80px';},700));
+    t.push(setTimeout(()=>{if(sub){sub.style.opacity='1';sub.style.transition='opacity .4s ease';}},1100));
+    t.push(setTimeout(()=>{if(el){el.style.opacity='0';el.style.transition='opacity .4s ease';}},2400));
+    t.push(setTimeout(()=>onDone(),2800));
+    return()=>t.forEach(clearTimeout);
+  },[]);
+  return(
+    <div ref={ref} className="splash">
+      <div className="splash-word">
+        {'KRONOS'.split('').map((l,i)=>(<span key={i} className="splash-l" style={{transform:'translateY(-20px)'}}>{l}</span>))}
+      </div>
+      <div className="splash-line"/>
+      <div className="splash-sub">Sistema de gestión personal</div>
+    </div>
+  );
+}
+
+// ─── Auth ────────────────────────────────────────────────────────────────────
+function Auth({onLogin}){
+  const [mode,setMode]=useState('login');
+  const [form,setForm]=useState({name:'',email:'',pass:''});
+  const [err,setErr]=useState('');
+  const [busy,setBusy]=useState(false);
+
+  const submit=async()=>{
+    setErr('');setBusy(true);
+    await new Promise(r=>setTimeout(r,300));
+    if(!form.email.trim()||!form.pass.trim()){setErr('Completa todos los campos.');setBusy(false);return;}
+    if(form.pass.length<4){setErr('Contraseña mínimo 4 caracteres.');setBusy(false);return;}
+    const users=DB.get('users',{});
+    if(mode==='register'){
+      if(!form.name.trim()){setErr('Ingresa tu nombre.');setBusy(false);return;}
+      if(users[form.email]){setErr('Correo ya registrado.');setBusy(false);return;}
+      users[form.email]={name:form.name,pass:form.pass};
+      DB.set('users',users);
+    }else{
+      const u=users[form.email];
+      if(!u||u.pass!==form.pass){setErr('Credenciales incorrectas.');setBusy(false);return;}
+    }
+    const session={email:form.email,name:users[form.email].name};
+    DB.set('session',session);setBusy(false);onLogin(session);
+  };
+
+  return(
+    <div className="auth-page">
+      <div className="auth-card fade-in">
+        <div className="auth-logo">KR<span>O</span>NOS</div>
+        <div className="auth-sub">Sistema de gestión personal</div>
+        <div className="card">
+          <div style={{display:'flex',borderBottom:'1px solid var(--b1)',marginBottom:20}}>
+            {['login','register'].map(m=>(
+              <button key={m} className={`auth-tab${mode===m?' on':''}`} onClick={()=>{setMode(m);setErr('');setForm({name:'',email:'',pass:''});}}>
+                {m==='login'?'Iniciar sesión':'Registrarse'}
+              </button>
+            ))}
+          </div>
+          <div style={{display:'flex',flexDirection:'column',gap:12}}>
+            {mode==='register'&&<div><div className="inp-label">Nombre</div><input className="inp" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="Tu nombre completo"/></div>}
+            <div><div className="inp-label">Correo electrónico</div><input className="inp" type="email" value={form.email} onChange={e=>setForm(f=>({...f,email:e.target.value}))} placeholder="correo@ejemplo.com"/></div>
+            <div><div className="inp-label">Contraseña</div><input className="inp" type="password" value={form.pass} onChange={e=>setForm(f=>({...f,pass:e.target.value}))} placeholder="Mínimo 4 caracteres" onKeyDown={e=>e.key==='Enter'&&submit()}/></div>
+            {err&&<div style={{background:'var(--s2)',border:'1px solid var(--b2)',borderRadius:6,padding:'8px 12px',fontSize:11,color:'var(--text)'}}>{err}</div>}
+            <button className="btn btn-red" onClick={submit} disabled={busy} style={{width:'100%',marginTop:4,padding:'11px'}}>
+              {busy?'Verificando...':(mode==='login'?'Entrar':'Crear cuenta')}
+            </button>
+          </div>
+        </div>
+        <div style={{textAlign:'center',marginTop:14,fontSize:11,color:'var(--g2)'}}>Datos guardados localmente en este dispositivo</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Stable small components (memo to prevent re-renders) ────────────────────
+const Chk=memo(({done,onClick})=>(
+  <div className={`chk${done?' on':''}`} onClick={onClick}>
+    {done&&<div className="chk-dot"/>}
+  </div>
+));
+
+const ProgBar=memo(({pct,color='var(--text)',height=3})=>(
+  <div className="pbar" style={{height}}>
+    <div className="pbar-fill" style={{width:`${Math.min(100,pct)}%`,background:color}}/>
+  </div>
+));
+
+// ─── Focus timer hook — uses Date.now() so tab switching never pauses it ────
+function useFocus(){
+  const [time,setTime]=useState(25*60);
+  const [running,setRunning]=useState(false);
+  const [phase,setPhase]=useState('work');
+  const [sessions,setSessions]=useState(0);
+  // Store mutable state in ref to avoid stale closures
+  const R=useRef({dur:25*60,remaining:25*60,startedAt:null,phase:'work',sessions:0});
+
+  useEffect(()=>{
+    if(!running)return;
+    // Mark when this run started and how much was remaining
+    R.current.startedAt=Date.now();
+    const iv=setInterval(()=>{
+      const elapsed=Math.floor((Date.now()-R.current.startedAt)/1000);
+      const left=R.current.remaining-elapsed;
+      if(left<=0){
+        clearInterval(iv);
+        alarm();
+        if(R.current.phase==='work'){
+          const s=R.current.sessions+1;
+          R.current.sessions=s;setSessions(s);
+          const brk=s%4===0?15*60:5*60;
+          R.current.remaining=brk;R.current.dur=brk;R.current.phase='break';R.current.startedAt=null;
+          setTime(brk);setPhase('break');setRunning(false);
+          notif('Sesión completada','Tómate un descanso. Lo mereciste.');
+          toast('Sesión completada',`${s} sesión(es). Descanso: ${s%4===0?'15':'5'} min`,'✓');
+        }else{
+          R.current.remaining=25*60;R.current.dur=25*60;R.current.phase='work';R.current.startedAt=null;
+          setTime(25*60);setPhase('work');setRunning(false);
+          toast('Descanso terminado','Nueva sesión lista.');
+        }
+      }else{
+        setTime(left);
+      }
+    },500);// 500ms tick for accuracy
+    return()=>{
+      // Save remaining when stopped/unmounted so it can resume
+      if(R.current.startedAt){
+        const elapsed=Math.floor((Date.now()-R.current.startedAt)/1000);
+        R.current.remaining=Math.max(0,R.current.remaining-elapsed);
+        R.current.startedAt=null;
+      }
+      clearInterval(iv);
+    };
+  },[running]);
+
+  // Handle tab visibility — when coming back, recalc elapsed accurately
+  useEffect(()=>{
+    const onVisible=()=>{
+      if(!running||!R.current.startedAt)return;
+      const elapsed=Math.floor((Date.now()-R.current.startedAt)/1000);
+      const left=Math.max(0,R.current.remaining-elapsed);
+      setTime(left);
+    };
+    document.addEventListener('visibilitychange',onVisible);
+    return()=>document.removeEventListener('visibilitychange',onVisible);
+  },[running]);
+
+  const toggle=useCallback(()=>{
+    if(_actx&&_actx.state==='suspended')_actx.resume();
+    setRunning(r=>{
+      if(!r){
+        // Starting — reset startedAt so elapsed calc is fresh
+        R.current.startedAt=Date.now();
+      }else{
+        // Pausing — save remaining
+        if(R.current.startedAt){
+          const elapsed=Math.floor((Date.now()-R.current.startedAt)/1000);
+          R.current.remaining=Math.max(0,R.current.remaining-elapsed);
+          R.current.startedAt=null;
+          setTime(R.current.remaining);
+        }
+      }
+      return !r;
+    });
+  },[]);
+
+  const reset=useCallback(()=>{
+    R.current={dur:25*60,remaining:25*60,startedAt:null,phase:'work',sessions:R.current.sessions};
+    setTime(25*60);setPhase('work');setRunning(false);
+  },[]);
+
+  const setDur=useCallback(sec=>{
+    R.current={dur:sec,remaining:sec,startedAt:null,phase:'work',sessions:R.current.sessions};
+    setTime(sec);setPhase('work');setRunning(false);
+  },[]);
+
+  return{time,running,phase,sessions,toggle,reset,setDur};
+}
+
+// ─── Streak calc ─────────────────────────────────────────────────────────────
+function calcStreak(history){
+  const today=new Date();let s=0;
+  for(let i=0;i<365;i++){
+    const d=new Date(today);d.setDate(d.getDate()-i);
+    if((history||[]).includes(d.toISOString().slice(0,10)))s++;else break;
+  }
+  return s;
+}
+const todayKey=()=>new Date().toISOString().slice(0,10);
+
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+
+// ─── Main App ────────────────────────────────────────────────────────────────
+function App(){
+  // One-time init flags
+  const [splash,setSplash]=useState(()=>true);
+  const [user,setUser]=useState(()=>DB.get('session',null));
+  const [lang,setLang]=useState(()=>DB.get('lang','es'));
+  const [tab,setTab]=useState('dashboard');
+  const [sideOpen,setSideOpen]=useState(false);
+  const [now,setNow]=useState(()=>new Date());
+  const [sound,setSound]=useState(null);
+  const [notifOk,setNotifOk]=useState(()=>Notification.permission==='granted');
+
+  const uid=useMemo(()=>user?.email?.replace(/[^a-z0-9]/gi,'_')||'',[user]);
+
+  // Data — initialized once from storage
+  const [tasks,setTasks_]=useState(()=>DB.get('t_'+uid,EMPTY_TASKS));
+  const [habits,setHabits_]=useState(()=>DB.get('h_'+uid,EMPTY_HABITS));
+  const [goals,setGoals_]=useState(()=>DB.get('g_'+uid,EMPTY_GOALS));
+  const [projects,setProjects_]=useState(()=>DB.get('p_'+uid,EMPTY_PROJ));
+  const [pending,setPending_]=useState(()=>DB.get('pe_'+uid,[]));
+  const [reminders,setReminders_]=useState(()=>DB.get('re_'+uid,[]));
+  const [books,setBooks_]=useState(()=>DB.get('bk_'+uid,[]));
+  const [xp,setXp_]=useState(()=>DB.get('xp_'+uid,0));
+  const [finance,setFinance_]=useState(()=>DB.get('fin_'+uid,{savings:[],investments:[],expenses:[],debts:[],savingsGoal:0,monthlyBudget:0,incomes:[],rules:{needs:50,wants:30,save:20},finGoals:[]}));
+  const [diary,setDiary_]=useState(()=>DB.get('diary_'+uid,{reflections:[],code:{doAgain:[],dontDoAgain:[],principles:[],laws:[],rules:[]}}));
+  const [progress,setProgress_]=useState(()=>DB.get('prog_'+uid,{entries:[]}));
+  const [agreements,setAgreements_]=useState(()=>DB.get('agr_'+uid,[]));
+
+  // Persist on change
+  const setTasks=useCallback(v=>{setTasks_(p=>{const n=typeof v==='function'?v(p):v;DB.set('t_'+uid,n);return n;});},[uid]);
+  const setHabits=useCallback(v=>{setHabits_(p=>{const n=typeof v==='function'?v(p):v;DB.set('h_'+uid,n);return n;});},[uid]);
+  const setGoals=useCallback(v=>{setGoals_(p=>{const n=typeof v==='function'?v(p):v;DB.set('g_'+uid,n);return n;});},[uid]);
+  const setProjects=useCallback(v=>{setProjects_(p=>{const n=typeof v==='function'?v(p):v;DB.set('p_'+uid,n);return n;});},[uid]);
+  const setPending=useCallback(v=>{setPending_(p=>{const n=typeof v==='function'?v(p):v;DB.set('pe_'+uid,n);return n;});},[uid]);
+  const setReminders=useCallback(v=>{setReminders_(p=>{const n=typeof v==='function'?v(p):v;DB.set('re_'+uid,n);return n;});},[uid]);
+  const setBooks=useCallback(v=>{setBooks_(p=>{const n=typeof v==='function'?v(p):v;DB.set('bk_'+uid,n);return n;});},[uid]);
+  const setFinance=useCallback(v=>{setFinance_(p=>{const n=typeof v==='function'?v(p):v;DB.set('fin_'+uid,n);return n;});},[uid]);
+  const setDiary=useCallback(v=>{setDiary_(p=>{const n=typeof v==='function'?v(p):v;DB.set('diary_'+uid,n);return n;});},[uid]);
+  const setProgress=useCallback(v=>{setProgress_(p=>{const n=typeof v==='function'?v(p):v;DB.set('prog_'+uid,n);return n;});},[uid]);
+  const setAgreements=useCallback(v=>{setAgreements_(p=>{const n=typeof v==='function'?v(p):v;DB.set('agr_'+uid,n);return n;});},[uid]);
+  const addXP=useCallback((amt,reason)=>{setXp_(x=>{const n=x+amt;DB.set('xp_'+uid,n);toast('+'+amt+' XP',reason,'·');return n;});},[uid]);
+
+  const focus=useFocus();
+
+  // Clock — only updates time string, not full re-render
+  useEffect(()=>{
+    const t=setInterval(()=>setNow(new Date()),10000);
+    return()=>clearInterval(t);
+  },[]);
+
+  // Notification + recurrence checker
+  useEffect(()=>{
+    if(!uid)return;
+    const check=()=>{
+      const now2=Date.now();
+      const tk2=todayKey();
+      reminders.forEach(r=>{
+        if(r.done||!r.datetime)return;
+        const diff=new Date(r.datetime)-now2;
+        if(diff>0&&diff<60000)notif('Recordatorio',r.text);
+      });
+      const h=new Date().getHours();
+      if(h===8){
+        const undone=habits.filter(h=>!(h.history||[]).includes(tk2));
+        if(undone.length)notif('Buenos días','Tienes '+undone.length+' hábito(s) pendiente(s).');
+      }
+      pending.forEach(p=>{
+        if(p.done||!p.deadline)return;
+        const d=new Date(p.deadline);d.setHours(0,0,0,0);
+        const t2=new Date();t2.setHours(0,0,0,0);
+        if(d.getTime()===t2.getTime())notif('Pendiente vence hoy',p.text);
+      });
+      // Reset recurring tasks at midnight
+      if(h===0){
+        setTasks(ts=>ts.map(t=>{
+          if(!t.recur||t.recur==='ninguna'||!t.done)return t;
+          const lastDone=t.lastDone||'';
+          if(lastDone===tk2)return t;
+          const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+          const yk=yesterday.toISOString().slice(0,10);
+          if(t.recur==='diario'&&lastDone!==tk2)return{...t,done:false,lastDone:tk2};
+          if(t.recur==='semanal'){const dw=new Date().getDay();if(dw===1)return{...t,done:false,lastDone:tk2};}
+          if(t.recur==='mensual'){const dom=new Date().getDate();if(dom===1)return{...t,done:false,lastDone:tk2};}
+          return t;
+        }));
+      }
+    };
+    check();
+    const iv=setInterval(check,60000);
+    return()=>clearInterval(iv);
+  },[reminders,habits,pending,uid]);
+
+  // Sound effect
+  useEffect(()=>{playSound(sound);},[sound]);
+
+  const tk=todayKey();
+  const rank=getRank(xp);
+  const doneT=useMemo(()=>tasks.filter(t=>t.done).length,[tasks]);
+  const doneH=useMemo(()=>habits.filter(h=>(h.history||[]).includes(tk)).length,[habits,tk]);
+  const pendCt=useMemo(()=>pending.filter(p=>!p.done).length,[pending]);
+  const recCt=useMemo(()=>reminders.filter(r=>!r.done&&r.datetime&&new Date(r.datetime)>new Date()).length,[reminders]);
+
+  const requestNotif=async()=>{const r=await Notification.requestPermission();setNotifOk(r==='granted');if(r==='granted')toast('Notificaciones activadas','Recibirás alertas puntualmente.');};
+
+  const NAV=[
+    {id:'dashboard',icon:'◈',label:'Dashboard'},
+    {id:'tasks',icon:'○',label:'Tareas'},
+    {id:'habits',icon:'◇',label:'Hábitos'},
+    {id:'goals',icon:'◎',label:'Objetivos'},
+    {id:'projects',icon:'▣',label:'Proyectos'},
+    {id:'focus',icon:'◐',label:'Enfoque'},
+    {id:'finance',icon:'◑',label:'Finanzas'},
+    {id:'diary',icon:'✦',label:'Diario Personal'},
+    {id:'devpersonal',icon:'↑',label:'Progreso Personal'},
+    {id:'agreements',icon:'◉',label:'Acuerdos'},
+    {id:'calendar',icon:'▦',label:'Calendario'},
+    {id:'review',icon:'≡',label:'Revisión Semanal'},
+    {id:'pending',icon:'△',label:'Pendientes',badge:pendCt},
+    {id:'reminders',icon:'◻',label:'Recordatorios',badge:recCt},
+    {id:'achievements',icon:'★',label:'Logros'},
+    {id:'analysis',icon:'≋',label:'Análisis'},
+    {id:'books',icon:'□',label:'Libros'},
+  ];
+
+  const PAGE_TITLE={dashboard:'Dashboard',tasks:'Tareas',habits:'Hábitos',goals:'Objetivos',projects:'Proyectos',focus:'Enfoque',pending:'Pendientes',reminders:'Recordatorios',achievements:'Logros',analysis:'Análisis',books:'Libros',calendar:'Calendario',review:'Revisión Semanal',finance:'Finanzas',diary:'Diario Personal',devpersonal:'Progreso Personal',agreements:'Acuerdos Personales'};
+
+  // ── Tour ────────────────────────────────────────────────────────────────────
+  const [tourStep,setTourStep]=useState(()=>DB.get('tour_done',false)?-1:0);
+  const tourDone=tourStep<0;
+
+  const TOUR_STEPS=[
+    {title:'Bienvenido a KRONOS',body:'Tu sistema personal de gestión de alto rendimiento. Te mostraré las secciones clave en 60 segundos.',target:null,tab:'dashboard',pos:'center'},
+    {title:'Dashboard',body:'Aquí tienes el resumen de tu día: tareas, hábitos, progreso y motivación diaria. Tu punto de partida cada mañana.',target:'#sidebar',tab:'dashboard',pos:'right'},
+    {title:'Tareas con Eisenhower',body:'Clasifica cada tarea en uno de los 4 cuadrantes. Lo urgente e importante va primero, siempre.',target:'#sidebar',tab:'tasks',pos:'right'},
+    {title:'Hábitos',body:'Registra tus hábitos diarios y construye rachas. La racha es el indicador más honesto de tu disciplina.',target:'#sidebar',tab:'habits',pos:'right'},
+    {title:'Finanzas',body:'Registra ahorros, inversiones y gastos. Control financiero claro, sin complicaciones.',target:'#sidebar',tab:'finance',pos:'right'},
+    {title:'Enfoque — Pomodoro',body:'Trabaja en bloques de 25 min con ambiente sonoro. Sin distracciones, sin excepciones.',target:'#sidebar',tab:'focus',pos:'right'},
+    {title:'Análisis',body:'Ve tu progreso real en 7, 30 o 90 días. Los datos no mienten.',target:'#sidebar',tab:'analysis',pos:'right'},
+    {title:'Captura rápida',body:'Presiona ⌘K desde cualquier pantalla para capturar una tarea al instante. Nunca pierdas una idea.',target:'#topbar',tab:'dashboard',pos:'bottom'},
+    {title:'Todo listo',body:'Empieza por el Dashboard y ve completando tareas y hábitos. Cada acción suma XP. ¡A construir.',target:null,tab:'dashboard',pos:'center'},
+  ];
+
+  const tourNav=useCallback((dir)=>{
+    const next=tourStep+dir;
+    if(next<0||next>=TOUR_STEPS.length){
+      setTourStep(-1);DB.set('tour_done',true);
+      toast('Tour completado','Ya conoces KRONOS. A trabajar.','★');
+      return;
+    }
+    const step=TOUR_STEPS[next];
+    if(step.tab)setTab(step.tab);
+    setTourStep(next);
+  },[tourStep]);
+
+  useEffect(()=>{
+    if(tourStep>=0&&TOUR_STEPS[tourStep]?.tab)setTab(TOUR_STEPS[tourStep].tab);
+  },[tourStep]);
+
+  // ── Quick Capture (Cmd/Ctrl+K) ──────────────────────────────────────────────
+  const [qcOpen,setQcOpen]=useState(false);
+  const [qcVal,setQcVal]=useState('');
+  const qcRef=useRef(null);
+
+  useEffect(()=>{
+    const handler=e=>{
+      if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setQcOpen(v=>!v);setQcVal('');}
+      if(e.key==='Escape')setQcOpen(false);
+    };
+    window.addEventListener('keydown',handler);
+    return()=>window.removeEventListener('keydown',handler);
+  },[]);
+
+  useEffect(()=>{if(qcOpen&&qcRef.current)setTimeout(()=>qcRef.current?.focus(),50);},[qcOpen]);
+
+  const qcSubmit=()=>{
+    if(!qcVal.trim())return;
+    const timeMatch=qcVal.match(/\b(\d{1,2})[:\.](\d{2})\b|\b(\d{1,2})(am|pm)\b/i);
+    let time='09:00';
+    if(timeMatch){if(timeMatch[4]){let h=parseInt(timeMatch[3]);if(timeMatch[4].toLowerCase()==='pm'&&h<12)h+=12;time=`${String(h).padStart(2,'0')}:00`;}else time=`${String(timeMatch[1]).padStart(2,'0')}:${timeMatch[2]}`;}
+    const high=/urgente|importante|crítico|entrega|deadline/i.test(qcVal);
+    setTasks(ts=>[...ts,{id:Date.now(),text:qcVal.replace(/\b\d{1,2}[:.]\d{2}\b|\b\d{1,2}(am|pm)\b/gi,'').trim()||qcVal,energy:high?'alta':'media',time,cat:'trabajo',quad:high?0:1,done:false}]);
+    toast('Tarea capturada',qcVal.substring(0,40),'○');
+    setQcOpen(false);setQcVal('');
+  };
+
+  if(splash)return <Splash onDone={()=>setSplash(false)}/>;
+  if(!user)return <Auth onLogin={s=>{setUser(s);DB.set('session',s);}}/>;
+
+  return(
+    <div id="app">
+      {/* Sidebar */}
+      <div id="sidebar" className={sideOpen?'open':''} onMouseEnter={()=>setSideOpen(true)} onMouseLeave={()=>setSideOpen(false)}>
+        <div className="sidebar-logo" onClick={()=>setTab('dashboard')}>{sideOpen?'KRONOS':'K'}</div>
+        {NAV.map(n=>(
+          <div key={n.id} className={`nav-item${tab===n.id?' active':''}`} onClick={()=>setTab(n.id)}>
+            <span className="nav-icon">{n.icon}</span>
+            <span className="nav-label">{n.label}</span>
+            {n.badge>0&&<span className="nav-badge">{n.badge}</span>}
+          </div>
+        ))}
+        <div className="sidebar-bottom">
+          <div className="nav-item" onClick={()=>{setTourStep(0);DB.set('tour_done',false);}}>
+            <span className="nav-icon">?</span>
+            <span className="nav-label">Tour guiado</span>
+          </div>
+          <div className="nav-item" onClick={()=>{if(!notifOk)requestNotif();}}>
+            <span className="nav-icon">{notifOk?'◉':'◯'}</span>
+            <span className="nav-label">{notifOk?'Notificaciones on':'Activar notif.'}</span>
+          </div>
+          <div className="nav-item" onClick={()=>{DB.set('session',null);setUser(null);}}>
+            <span className="nav-icon">←</span>
+            <span className="nav-label">Cerrar sesión</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Tour overlay */}
+      {tourStep>=0&&<TourOverlay step={TOUR_STEPS[tourStep]} stepIdx={tourStep} total={TOUR_STEPS.length} onNav={tourNav} onSkip={()=>{setTourStep(-1);DB.set('tour_done',true);}}/>}
+
+      {/* Main */}
+      <div id="main">
+        {/* Topbar */}
+        <div id="topbar">
+          <div className="page-title">{PAGE_TITLE[tab]||tab}</div>
+          <div className="topbar-items">
+            <button className="btn btn-ghost btn-sm" onClick={()=>setQcOpen(true)} title="Captura rápida (⌘K)"
+              style={{letterSpacing:'.08em',gap:6,display:'flex',alignItems:'center'}}>
+              <span style={{fontSize:11}}>○</span> Captura rápida
+              <span style={{fontSize:9,color:'var(--g3)',marginLeft:2,fontFamily:'monospace'}}>⌘K</span>
+            </button>
+            <select className="lang-select" value={lang} onChange={e=>{setLang(e.target.value);DB.set('lang',e.target.value);}}>
+              <option value="es">ES</option>
+              <option value="en">EN</option>
+            </select>
+            <div className="xp-pill">{xp} XP · {rank.label}</div>
+            <button className="top-btn" title="Notificaciones" onClick={()=>{if(!notifOk)requestNotif();else toast('Notificaciones','Ya están activas.');}} style={{position:'relative'}}>
+              ◻{!notifOk&&<span style={{position:'absolute',top:5,right:5,width:5,height:5,background:'var(--text)',borderRadius:'50%'}}/>}
+            </button>
+            <div className="time-display">{now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</div>
+            <div className="user-chip" onClick={()=>{DB.set('session',null);setUser(null);}}>
+              <div className="avatar">{user.name[0].toUpperCase()}</div>
+              <div className="user-name">{user.name}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Capture Modal */}
+        {qcOpen&&(
+          <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(8px)',zIndex:500,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}
+            onClick={e=>e.target===e.currentTarget&&setQcOpen(false)}>
+            <div style={{width:'100%',maxWidth:520,background:'#1c1c1e',border:'1px solid var(--b2)',borderRadius:16,overflow:'hidden',boxShadow:'0 24px 80px rgba(0,0,0,.95)',animation:'sheetUp .32s var(--spring) both'}}>
+              <div style={{display:'flex',alignItems:'center',padding:'16px 18px',gap:12,borderBottom:'1px solid var(--b1)'}}>
+                <span style={{color:'var(--g2)',fontSize:16}}>○</span>
+                <input ref={qcRef} value={qcVal} onChange={e=>setQcVal(e.target.value)}
+                  onKeyDown={e=>{if(e.key==='Enter')qcSubmit();if(e.key==='Escape')setQcOpen(false);}}
+                  placeholder="Captura una tarea rápida…"
+                  style={{flex:1,background:'none',border:'none',outline:'none',fontSize:15,color:'var(--text)',fontFamily:'DM Sans,sans-serif'}}/>
+                <span style={{fontSize:10,color:'var(--g3)',letterSpacing:'.06em',background:'var(--s3)',padding:'3px 8px',borderRadius:4,border:'1px solid var(--b1)'}}>↵ agregar</span>
+              </div>
+              <div style={{padding:'12px 18px',display:'flex',alignItems:'center',gap:8}}>
+                <kbd style={{background:'var(--s3)',border:'1px solid var(--b2)',borderRadius:4,padding:'2px 7px',fontSize:10,color:'var(--g2)',fontFamily:'monospace'}}>⌘K</kbd>
+                <span style={{fontSize:11,color:'var(--g3)'}}>Captura rápida desde cualquier pantalla</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Content */}
+        <div id="content">
+          {tab==='dashboard'&&<DashTab tasks={tasks} habits={habits} pending={pending} reminders={reminders} xp={xp} rank={rank} doneT={doneT} doneH={doneH} tk={tk} setTab={setTab} user={user} setTasks={setTasks} setHabits={setHabits} addXP={addXP}/>}
+          {tab==='tasks'&&<TasksTab tasks={tasks} setTasks={setTasks} addXP={addXP}/>}
+          {tab==='habits'&&<HabitsTab habits={habits} setHabits={setHabits} tk={tk} addXP={addXP}/>}
+          {tab==='goals'&&<GoalsTab goals={goals} setGoals={setGoals} addXP={addXP}/>}
+          {tab==='projects'&&<ProjectsTab projects={projects} setProjects={setProjects}/>}
+          {tab==='focus'&&<FocusTab focus={focus} sound={sound} setSound={setSound}/>}
+          {tab==='finance'&&<FinanceTab finance={finance} setFinance={setFinance} addXP={addXP}/>}
+          {tab==='diary'&&<DiaryTab diary={diary} setDiary={setDiary} addXP={addXP}/>}
+          {tab==='devpersonal'&&<DevPersonalTab progress={progress} setProgress={setProgress} addXP={addXP}/>}
+          {tab==='agreements'&&<AgreementsTab agreements={agreements} setAgreements={setAgreements} addXP={addXP} user={user}/>}
+          {tab==='calendar'&&<CalendarTab tasks={tasks} habits={habits} reminders={reminders} setTab={setTab}/>}
+          {tab==='review'&&<WeeklyReviewTab tasks={tasks} habits={habits} goals={goals} xp={xp} tk={tk} addXP={addXP}/>}
+          {tab==='pending'&&<PendingTab pending={pending} setPending={setPending} addXP={addXP}/>}
+          {tab==='reminders'&&<RemindersTab reminders={reminders} setReminders={setReminders} notifOk={notifOk} requestNotif={requestNotif}/>}
+          {tab==='achievements'&&<AchievementsTab tasks={tasks} habits={habits} goals={goals} xp={xp} focus={focus}/>}
+          {tab==='analysis'&&<AnalysisTab tasks={tasks} habits={habits} xp={xp} rank={rank} doneT={doneT} doneH={doneH}/>}
+          {tab==='books'&&<BooksTab books={books} setBooks={setBooks}/>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Fullscreen Modal ─────────────────────────────────────────────────────────
+function FullscreenModal({open,onClose,title,children,footer}){
+  const [closing,setClosing]=useState(false);
+  const close=useCallback(()=>{
+    setClosing(true);
+    setTimeout(()=>{setClosing(false);onClose();},200);
+  },[onClose]);
+  useEffect(()=>{
+    if(!open)return;
+    const h=e=>{if(e.key==='Escape')close();};
+    window.addEventListener('keydown',h);
+    return()=>window.removeEventListener('keydown',h);
+  },[open,close]);
+  if(!open)return null;
+  return(
+    <div className={`modal-fs-backdrop${closing?' closing':''}`}>
+      <div className="modal-fs-topbar">
+        <div className="modal-fs-title">{title}</div>
+        <button className="btn btn-ghost btn-sm" onClick={close} style={{letterSpacing:'.06em'}}>✕ Cerrar</button>
+      </div>
+      <div className="modal-fs-body">
+        <div className="modal-fs-inner">{children}</div>
+      </div>
+      {footer&&(
+        <div className="modal-fs-footer">
+          <div className="modal-fs-footer-inner">{footer}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── iOS Modal Sheet ──────────────────────────────────────────────────────────
+function Modal({open,onClose,title,subtitle,children,footer,maxWidth=560}){
+  const [closing,setClosing]=useState(false);
+  const close=useCallback(()=>{
+    setClosing(true);
+    setTimeout(()=>{setClosing(false);onClose();},260);
+  },[onClose]);
+  useEffect(()=>{
+    if(!open)return;
+    const h=(e)=>{if(e.key==='Escape')close();};
+    window.addEventListener('keydown',h);
+    return()=>window.removeEventListener('keydown',h);
+  },[open,close]);
+  if(!open)return null;
+  return(
+    <div className="modal-backdrop" style={{alignItems:'flex-end'}} onClick={e=>e.target===e.currentTarget&&close()}>
+      <div className={`modal-sheet${closing?' closing':''}`} style={{maxWidth}}>
+        <div className="modal-handle"/>
+        {(title||subtitle)&&(
+          <div className="modal-header">
+            {title&&<div className="modal-title">{title}</div>}
+            {subtitle&&<div className="modal-subtitle">{subtitle}</div>}
+          </div>
+        )}
+        <div className="modal-body">{children}</div>
+        {footer&&<div className="modal-footer">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ─── Tour Overlay ─────────────────────────────────────────────────────────────
+function TourOverlay({step,stepIdx,total,onNav,onSkip}){
+  const [pos,setPos]=useState({top:0,left:0,width:0,height:0});
+  const cardRef=useRef(null);
+
+  useEffect(()=>{
+    if(!step.target){setPos(null);return;}
+    const el=document.querySelector(step.target);
+    if(!el){setPos(null);return;}
+    const r=el.getBoundingClientRect();
+    setPos({top:r.top-6,left:r.left-6,width:r.width+12,height:r.height+12});
+  },[step]);
+
+  // Card position
+  const cardStyle=useMemo(()=>{
+    if(!pos||step.pos==='center')return{top:'50%',left:'50%',transform:'translate(-50%,-50%)'};
+    if(step.pos==='right')return{top:Math.min(pos.top,window.innerHeight-300),left:pos.left+pos.width+16};
+    if(step.pos==='bottom')return{top:pos.top+pos.height+12,left:Math.max(8,pos.left)};
+    return{top:'50%',left:'50%',transform:'translate(-50%,-50%)'};
+  },[pos,step.pos]);
+
+  return(
+    <>
+      {/* Dim overlay */}
+      <div style={{position:'fixed',inset:0,zIndex:900,background:'rgba(0,0,0,.65)',pointerEvents:'all'}} onClick={()=>onNav(1)}/>
+      {/* Spotlight cutout */}
+      {pos&&<div className="tour-spotlight" style={{top:pos.top,left:pos.left,width:pos.width,height:pos.height}}/>}
+      {/* Card */}
+      <div ref={cardRef} className="tour-card" style={{...cardStyle,pointerEvents:'all'}}>
+        {/* Progress bar */}
+        <div style={{height:2,background:'var(--b1)',borderRadius:'8px 8px 0 0',overflow:'hidden'}}>
+          <div style={{height:'100%',background:'var(--text)',width:`${((stepIdx+1)/total)*100}%`,transition:'width .3s ease',borderRadius:'8px 8px 0 0'}}/>
+        </div>
+        <div style={{padding:'18px 18px 14px'}}>
+          <div style={{fontSize:9,fontWeight:700,letterSpacing:'.18em',textTransform:'uppercase',color:'var(--g2)',marginBottom:8}}>{stepIdx+1} / {total}</div>
+          <div style={{fontSize:14,fontWeight:700,marginBottom:8,lineHeight:1.3}}>{step.title}</div>
+          <div style={{fontSize:12,color:'var(--g1)',lineHeight:1.7,marginBottom:18}}>{step.body}</div>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            {stepIdx>0&&<button className="btn btn-ghost btn-sm" onClick={()=>onNav(-1)} style={{fontSize:10}}>← Atrás</button>}
+            <button className="btn btn-red btn-sm" onClick={()=>onNav(1)} style={{flex:1,textAlign:'center'}}>
+              {stepIdx===total-1?'¡Empezar!':'Siguiente →'}
+            </button>
+            <button onClick={onSkip} style={{background:'none',border:'none',fontSize:10,color:'var(--g3)',cursor:'pointer',padding:'4px',letterSpacing:'.06em',textTransform:'uppercase'}}>Saltar</button>
+          </div>
+        </div>
+        {/* Step dots */}
+        <div style={{display:'flex',gap:4,justifyContent:'center',padding:'0 18px 14px'}}>
+          {Array.from({length:total}).map((_,i)=><div key={i} className={`tour-step-dot${i===stepIdx?' on':''}`}/>)}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ─── Finance helpers (must be outside FinanceTab) ────────────────────────────
+const InlineFormWrap=({children,onSave,onCancel,saveLabel='Guardar',disabled=false})=>(
+  <div className="fade-in" style={{marginBottom:24,background:'var(--s1)',border:'1px solid var(--b2)',borderRadius:10,overflow:'hidden'}}>
+    <div style={{padding:'24px 28px'}}>{children}</div>
+    <div style={{padding:'16px 28px',borderTop:'1px solid var(--b1)',background:'var(--s2)',display:'flex',gap:10}}>
+      <button className="btn btn-red" onClick={onSave} disabled={disabled} style={{minWidth:180}}>{saveLabel}</button>
+      <button className="btn btn-ghost" onClick={onCancel}>Cancelar</button>
+    </div>
+  </div>
+);
+
+const SectionHeader=({title,subtitle,btnLabel,onBtn,active})=>(
+  <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20}}>
+    <div>
+      <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.01em',marginBottom:4}}>{title}</div>
+      {subtitle&&<div style={{fontSize:12,color:'var(--g1)'}}>{subtitle}</div>}
+    </div>
+    {btnLabel&&<button className="btn btn-red" onClick={onBtn}>{active?'✕ Cancelar':btnLabel}</button>}
+  </div>
+);
+
+// ─── Finance ──────────────────────────────────────────────────────────────────
+const FinanceTab=memo(({finance,setFinance,addXP})=>{
+  const {savings=[],investments=[],expenses=[],debts=[],savingsGoal=0,monthlyBudget=0}=finance;
+  const [activeSection,setActiveSection]=useState('overview');
+  const [showForm,setShowForm]=useState(null); // which inline form is open
+  const [form,setForm]=useState({});
+  const [payId,setPayId]=useState(null);
+  const [payAmt,setPayAmt]=useState('');
+  const [tipForm,setTipForm]=useState('');
+  const [userTips,setUserTips]=useState(()=>DB.get('fin_tips',[]));
+  const [eduCat,setEduCat]=useState('Fundamentos');
+  const [expandDebtId,setExpandDebtId]=useState(null);
+
+  const fmt$=(n)=>'$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const today=new Date().toISOString().slice(0,10);
+
+  // ── Totals ──────────────────────────────────────────────────────────────────
+  const totalSaved=savings.reduce((s,x)=>s+(x.amount||0),0);
+  const totalInvested=investments.reduce((s,x)=>s+(x.amount||0),0);
+  const netWorth=totalSaved+totalInvested;
+  const totalDebt=debts.reduce((s,d)=>s+(d.total||0),0);
+  const totalPaid=debts.reduce((s,d)=>s+(d.paid||0),0);
+  const totalRemaining=totalDebt-totalPaid;
+  const investReturn=investments.reduce((s,i)=>s+(i.amount||0)*(i.return||0)/100,0);
+
+  const thisMonthExp=expenses.filter(e=>{const d=new Date(e.date),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();});
+  const totalExpenses=thisMonthExp.reduce((s,e)=>s+(e.amount||0),0);
+  const thisMonthInc=(finance.incomes||[]).filter(i=>{const d=new Date(i.date),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();});
+  const totalIncome=thisMonthInc.reduce((s,i)=>s+(i.amount||0),0);
+
+  // ── Rules ───────────────────────────────────────────────────────────────────
+  const rules=finance.rules||{needs:50,wants:30,save:20,needsCats:['Alimentación','Hogar','Servicios','Salud','Transporte'],wantsCats:['Entretenimiento','Ropa','Otros']};
+  const NEED_CATS=rules.needsCats||['Alimentación','Hogar','Servicios','Salud','Transporte'];
+  const WANT_CATS=rules.wantsCats||['Entretenimiento','Ropa','Otros'];
+  const needsSpent=thisMonthExp.filter(e=>NEED_CATS.includes(e.cat)).reduce((s,e)=>s+(e.amount||0),0);
+  const wantsSpent=thisMonthExp.filter(e=>WANT_CATS.includes(e.cat)).reduce((s,e)=>s+(e.amount||0),0);
+
+  // ── Debt calcs ──────────────────────────────────────────────────────────────
+  const debtWithCalcs=useMemo(()=>debts.map(d=>{
+    const remaining=Math.max(0,(d.total||0)-(d.paid||0));
+    const pct=d.total>0?Math.min(100,Math.round(((d.paid||0)/d.total)*100)):0;
+    const todayD=new Date();todayD.setHours(0,0,0,0);
+    let daysLeft=null,nextDateFmt=null;
+    if(d.nextDate){const nd=new Date(d.nextDate);nd.setHours(0,0,0,0);daysLeft=Math.round((nd-todayD)/(864e5));nextDateFmt=nd.toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'});}
+    const suggestedMonthly=(d.months&&d.months>0&&remaining>0)?remaining/d.months:null;
+    const interestCost=(d.rate&&d.rate>0&&d.months&&d.months>0&&remaining>0)?remaining*(d.rate/100)*(d.months/12):null;
+    return{...d,remaining,pct,daysLeft,nextDateFmt,suggestedMonthly,interestCost,isOverdue:daysLeft!==null&&daysLeft<0,isDueSoon:daysLeft!==null&&daysLeft>=0&&daysLeft<=7};
+  }),[debts]);
+
+  const expBycat=useMemo(()=>{const m={};expenses.forEach(e=>{if(!m[e.cat])m[e.cat]=0;m[e.cat]+=e.amount||0;});return Object.entries(m).sort((a,b)=>b[1]-a[1]);},[expenses]);
+
+  const badHabits=useMemo(()=>{
+    const h=[];
+    const entCat=thisMonthExp.filter(e=>e.cat==='Entretenimiento').reduce((s,e)=>s+(e.amount||0),0);
+    if(totalIncome>0&&entCat/totalIncome>0.15)h.push('Entretenimiento supera el 15% de tus ingresos este mes.');
+    if(totalIncome>0&&wantsSpent/totalIncome>(rules.wants+10)/100)h.push(`Gastos en deseos (${Math.round(wantsSpent/totalIncome*100)}%) superan tu meta del ${rules.wants}%.`);
+    if(totalRemaining>0&&totalIncome>0&&totalRemaining/totalIncome>0.5)h.push('Tu deuda total supera el 50% de tus ingresos. Prioriza liquidarla.');
+    if(totalIncome>0&&totalSaved/totalIncome<0.05)h.push('Ahorro muy bajo este período. Apunta al menos al 20% de tus ingresos.');
+    return h;
+  },[thisMonthExp,totalIncome,wantsSpent,totalRemaining,totalSaved,rules]);
+
+  // ── Actions ─────────────────────────────────────────────────────────────────
+  const resetForm=()=>setForm({});
+  const openForm=(type,defaults={})=>{setShowForm(type);setForm(defaults);};
+  const closeForm=()=>{setShowForm(null);resetForm();};
+
+  const addSaving=()=>{if(!form.amount||isNaN(form.amount))return;setFinance(f=>({...f,savings:[...f.savings,{id:Date.now(),amount:parseFloat(form.amount),note:form.note||'',date:today}]}));addXP(10,'Ahorro registrado');closeForm();};
+  const addInvestment=()=>{if(!form.amount||!form.name)return;setFinance(f=>({...f,investments:[...f.investments,{id:Date.now(),name:form.name,amount:parseFloat(form.amount),type:form.type||'acciones',return:parseFloat(form.return||0),date:today}]}));addXP(15,'Inversión registrada');closeForm();};
+  const addExpense=()=>{if(!form.amount||!form.cat)return;setFinance(f=>({...f,expenses:[...f.expenses,{id:Date.now(),amount:parseFloat(form.amount),cat:form.cat,note:form.note||'',date:today}]}));closeForm();};
+  const addIncome=()=>{if(!form.amount||!form.source)return;setFinance(f=>({...f,incomes:[...(f.incomes||[]),{id:Date.now(),amount:parseFloat(form.amount),source:form.source,note:form.note||'',date:today}]}));addXP(5,'Ingreso registrado');closeForm();};
+  const addDebt=()=>{if(!form.name||!form.total)return;setFinance(f=>({...f,debts:[...f.debts,{id:Date.now(),name:form.name,type:form.type||'Otro',total:parseFloat(form.total),paid:0,payments:[],nextDate:form.nextDate||'',months:parseInt(form.months||0),rate:parseFloat(form.rate||0),note:form.note||'',date:today}]}));addXP(5,'Deuda registrada');closeForm();};
+  const addFinGoal=()=>{if(!form.name||!form.target)return;setFinance(f=>({...f,finGoals:[...(f.finGoals||[]),{id:Date.now(),name:form.name,target:parseFloat(form.target),saved:0,deadline:form.deadline||'',note:form.note||'',date:today}]}));addXP(10,'Meta creada');closeForm();};
+  const saveRules=()=>{const total=(form.needs??rules.needs)+(form.wants??rules.wants)+(form.save??rules.save);if(total!==100)return;setFinance(f=>({...f,rules:{...f.rules,needs:form.needs??rules.needs,wants:form.wants??rules.wants,save:form.save??rules.save,needsCats:form.needsCats??NEED_CATS,wantsCats:form.wantsCats??WANT_CATS}}));closeForm();};
+  const registerPayment=()=>{const amt=parseFloat(payAmt);if(!amt||amt<=0)return;setFinance(f=>({...f,debts:f.debts.map(d=>{if(d.id!==payId)return d;return{...d,paid:Math.min((d.paid||0)+amt,d.total),payments:[...(d.payments||[]),{id:Date.now(),amount:amt,date:today}]};})}));addXP(20,'Pago registrado');setPayId(null);setPayAmt('');};
+  const saveUserTip=()=>{if(!tipForm.trim())return;const t=[{id:Date.now(),text:tipForm,date:today},...userTips].slice(0,20);setUserTips(t);DB.set('fin_tips',t);setTipForm('');};
+
+  const EXPENSE_CATS=['Alimentación','Transporte','Entretenimiento','Salud','Educación','Hogar','Ropa','Servicios','Otros'];
+  const DEBT_TYPES=['Tarjeta de crédito','Préstamo personal','Hipoteca','Auto','Estudiante','Familiar','Otro'];
+  const ALL_CATS=['Alimentación','Hogar','Servicios','Salud','Transporte','Entretenimiento','Ropa','Educación','Otros'];
+  const SECTIONS=[{id:'overview',label:'Resumen'},{id:'budget',label:'Presupuesto 50/30/20'},{id:'income',label:'Ingresos'},{id:'savings',label:'Ahorros'},{id:'investments',label:'Inversiones'},{id:'expenses',label:'Gastos'},{id:'debts',label:'Deudas'},{id:'fingoals',label:'Metas'},{id:'education',label:'Educación'}];
+
+  const EDU_CONTENT=[
+    {cat:'Fundamentos',title:'La regla 50/30/20',body:'Divide tus ingresos netos: 50% en necesidades (renta, comida, transporte), 30% en deseos (ocio, subscripciones), 20% en ahorro e inversión. Es el sistema más simple y efectivo para empezar.'},
+    {cat:'Fundamentos',title:'Activos vs Pasivos',body:'Un activo pone dinero en tu bolsillo. Un pasivo saca dinero de tu bolsillo. La meta es acumular activos y minimizar pasivos.'},
+    {cat:'Ahorro',title:'Fondo de emergencia',body:'Antes de invertir, construye un fondo de 3 a 6 meses de gastos fijos en una cuenta separada. Solo se toca en emergencias reales.'},
+    {cat:'Ahorro',title:'Págate primero a ti',body:'En cuanto recibes un ingreso, separa el porcentaje de ahorro antes de cualquier gasto. Lo que no ves, no lo gastas.'},
+    {cat:'Deuda',title:'Método avalancha vs bola de nieve',body:'Avalancha: paga la deuda con mayor tasa primero (ahorra más dinero). Bola de nieve: paga la más pequeña primero (genera más motivación). Elige el que te funcione.'},
+    {cat:'Deuda',title:'El costo real del crédito',body:'Una tarjeta al 36% anual duplica tu deuda en ~2 años pagando el mínimo. Nunca uses crédito para gastos que no puedas pagar el mes siguiente.'},
+    {cat:'Inversión',title:'Interés compuesto',body:'$1,000 al 10% anual se convierten en $6,727 en 20 años y $17,449 en 30 años. El tiempo es el activo más valioso de un inversionista.'},
+    {cat:'Inversión',title:'Diversificación',body:'No concentres todo en un solo activo. Distribuye entre acciones, bonos, efectivo y bienes raíces para reducir riesgo sin sacrificar rendimiento promedio.'},
+    {cat:'Errores comunes',title:'Vivir para las apariencias',body:'El mayor enemigo de la riqueza es el consumismo performativo. La riqueza real es lo que no gastas.'},
+    {cat:'Errores comunes',title:'No tener presupuesto',body:'Sin presupuesto no tienes control. Nadie construye riqueza sin saber exactamente a dónde va su dinero.'},
+    {cat:'Avanzado',title:'La tasa de ahorro lo es todo',body:'Pasar del 5% al 25% de ahorro reduce tu tiempo para independencia financiera de 40 a 20 años. Recortar gastos tiene más impacto que optimizar inversiones al inicio.'},
+    {cat:'Avanzado',title:'Flujo de caja positivo',body:'La meta final es que tus activos generen más ingresos pasivos que tus gastos. Ahí está la libertad financiera real.'},
+  ];
+  const EDU_CATS=[...new Set(EDU_CONTENT.map(e=>e.cat))];
+
+  // ── Inline form toggle helper ────────────────────────────────────────────────
+  const toggleForm=(type)=>{if(showForm===type){closeForm();}else{openForm(type);}};
+
+  // (moved outside)
+
+  return(
+    <div className="fade-in">
+      {/* ── Global header ── */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20}}>
+        <div>
+          <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.01em',marginBottom:4}}>Finanzas</div>
+          <div style={{fontSize:12,color:'var(--g1)'}}>Patrimonio neto: <strong style={{color:'var(--text)'}}>{fmt$(netWorth)}</strong>{totalRemaining>0&&<span style={{marginLeft:12,color:'var(--g2)'}}>· Deuda pendiente: {fmt$(totalRemaining)}</span>}</div>
+        </div>
+        <button className="btn btn-ghost btn-sm" onClick={()=>toggleForm('rules')} style={{letterSpacing:'.06em'}}>⚙ Configurar regla</button>
+      </div>
+
+      {/* ── Rules config inline form ── */}
+      {showForm==='rules'&&(()=>{
+        const nCats=form.needsCats??NEED_CATS;
+        const wCats=form.wantsCats??WANT_CATS;
+        const toggleCat=(block,cat)=>{
+          let nN=[...(form.needsCats??NEED_CATS)],nW=[...(form.wantsCats??WANT_CATS)];
+          if(block==='needs'){nN=nN.includes(cat)?nN.filter(c=>c!==cat):[...nN,cat];nW=nW.filter(c=>c!==cat);}
+          else{nW=nW.includes(cat)?nW.filter(c=>c!==cat):[...nW,cat];nN=nN.filter(c=>c!==cat);}
+          setForm(f=>({...f,needsCats:nN,wantsCats:nW}));
+        };
+        const total=(form.needs??rules.needs)+(form.wants??rules.wants)+(form.save??rules.save);
+        return(
+          <InlineFormWrap onSave={saveRules} onCancel={closeForm} saveLabel="Guardar configuración" disabled={total!==100}>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:28}}>
+              <div>
+                <div style={{fontSize:14,fontWeight:700,marginBottom:16}}>Porcentajes</div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12,marginBottom:12}}>
+                  {[['needs','Necesidades'],['wants','Deseos'],['save','Ahorro/Inv.']].map(([k,l])=>(
+                    <div key={k}><div className="inp-label">{l} (%)</div><input className="inp" type="number" min="0" max="100" value={form[k]??rules[k]} onChange={e=>setForm(f=>({...f,[k]:parseInt(e.target.value||0)})}/></div>
+                  ))}
+                </div>
+                <div style={{fontSize:12,fontWeight:700,color:total===100?'var(--g1)':'var(--text)',marginBottom:16}}>Suma: {total}% {total===100?'✓':'— debe sumar 100%'}</div>
+                <div style={{background:'var(--s2)',border:'1px solid var(--b1)',borderRadius:8,padding:'14px'}}>
+                  <div style={{fontSize:10,fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase',color:'var(--g2)',marginBottom:8}}>Ahorro/Inversión</div>
+                  <div style={{fontSize:12,color:'var(--g1)',lineHeight:1.6}}>Se calcula con tus ahorros registrados. No necesita categorías.</div>
+                </div>
+              </div>
+              <div>
+                <div style={{fontSize:14,fontWeight:700,marginBottom:16}}>Asignar categorías</div>
+                <div style={{marginBottom:16}}>
+                  <div style={{fontSize:10,fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase',color:'var(--g2)',marginBottom:8}}>Necesidades ({rules.needs}%)</div>
+                  <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{ALL_CATS.map(cat=>(<button key={cat} onClick={()=>toggleCat('needs',cat)} className="btn btn-sm" style={{background:nCats.includes(cat)?'var(--s3)':'transparent',color:nCats.includes(cat)?'var(--text)':'var(--g2)',border:`1px solid ${nCats.includes(cat)?'var(--b3)':'var(--b1)'}`}}>{nCats.includes(cat)?'✓ ':''}{cat}</button>))}</div>
+                </div>
+                <div>
+                  <div style={{fontSize:10,fontWeight:700,letterSpacing:'.12em',textTransform:'uppercase',color:'var(--g2)',marginBottom:8}}>Deseos ({rules.wants}%)</div>
+                  <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{ALL_CATS.map(cat=>(<button key={cat} onClick={()=>toggleCat('wants',cat)} className="btn btn-sm" style={{background:wCats.includes(cat)?'var(--s3)':'transparent',color:wCats.includes(cat)?'var(--text)':'var(--g2)',border:`1px solid ${wCats.includes(cat)?'var(--b3)':'var(--b1)'}`}}>{wCats.includes(cat)?'✓ ':''}{cat}</button>))}</div>
+                </div>
+              </div>
+            </div>
+          </InlineFormWrap>
+        );
+      })()}
+
+      {/* ── Section tabs ── */}
+      <div style={{display:'flex',borderBottom:'1px solid var(--b1)',marginBottom:28,overflowX:'auto'}}>
+        {SECTIONS.map(s=>(<button key={s.id} onClick={()=>{setActiveSection(s.id);closeForm();}} style={{background:'none',border:'none',borderBottom:`2px solid ${activeSection===s.id?'var(--text)':'transparent'}`,padding:'10px 16px',fontSize:11,fontWeight:700,color:activeSection===s.id?'var(--text)':'var(--g2)',letterSpacing:'.08em',textTransform:'uppercase',cursor:'pointer',marginBottom:-1,transition:'all .16s',whiteSpace:'nowrap'}}>{s.label}</button>))}
+      </div>
+
+      {/* ══ OVERVIEW ══════════════════════════════════════════════════════════ */}
+      {activeSection==='overview'&&(
+        <div>
+          <div className="grid-4" style={{marginBottom:20}}>
+            {[{l:'Total ahorrado',v:fmt$(totalSaved)},{l:'Total invertido',v:fmt$(totalInvested)},{l:'Retorno est./año',v:fmt$(investReturn)},{l:'Gastos este mes',v:fmt$(totalExpenses)}].map(k=>(
+              <div key={k.l} style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px'}}>
+                <div style={{fontSize:24,fontWeight:700,letterSpacing:'-.5px',marginBottom:6}}>{k.v}</div>
+                <div style={{fontSize:9,fontWeight:700,letterSpacing:'.16em',textTransform:'uppercase',color:'var(--g2)'}}>{k.l}</div>
+              </div>
+            ))}
+          </div>
+          {totalDebt>0&&<div className="grid-2" style={{marginBottom:20}}>
+            <div style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px'}}><div style={{fontSize:24,fontWeight:700,marginBottom:6}}>{fmt$(totalRemaining)}</div><div style={{fontSize:9,fontWeight:700,letterSpacing:'.16em',textTransform:'uppercase',color:'var(--g2)'}}>Deuda pendiente total</div></div>
+            <div style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px'}}><div style={{fontSize:24,fontWeight:700,marginBottom:6}}>{totalDebt>0?Math.round(totalPaid/totalDebt*100):0}%</div><div style={{fontSize:9,fontWeight:700,letterSpacing:'.16em',textTransform:'uppercase',color:'var(--g2)'}}>Progreso pago deudas</div></div>
+          </div>}
+          {debtWithCalcs.filter(d=>d.isOverdue||d.isDueSoon).map(d=>(
+            <div key={d.id} style={{background:'var(--s2)',border:'1px solid var(--b2)',borderRadius:8,padding:'14px 18px',marginBottom:10,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+              <div><div style={{fontSize:13,fontWeight:700,marginBottom:2}}>{d.isOverdue?'Pago vencido':'Pago próximo'} — {d.name}</div><div style={{fontSize:11,color:'var(--g1)'}}>{d.isOverdue?`Venció hace ${Math.abs(d.daysLeft)} día(s)`:`Vence en ${d.daysLeft} día(s) — ${d.nextDateFmt}`}</div></div>
+              <button className="btn btn-red btn-sm" onClick={()=>{setPayId(d.id);setPayAmt('');setActiveSection('debts');}}>Ir a pagar</button>
+            </div>
+          ))}
+          {expBycat.length>0&&<div style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px',marginTop:4}}>
+            <div className="section-label">Gastos por categoría</div>
+            {expBycat.map(([cat,total])=>(
+              <div key={cat} style={{display:'flex',alignItems:'center',gap:14,padding:'9px 0',borderBottom:'1px solid var(--b1)'}}>
+                <div style={{width:90,fontSize:12,color:'var(--g1)'}}>{cat}</div>
+                <div style={{flex:1}}><div style={{height:2,background:'var(--b1)',borderRadius:99}}><div style={{height:'100%',background:'var(--text)',borderRadius:99,width:`${expBycat[0][1]>0?total/expBycat[0][1]*100:0}%`,transition:'width .4s'}}/></div></div>
+                <div style={{fontSize:12,fontWeight:700,width:90,textAlign:'right'}}>{fmt$(total)}</div>
+              </div>
+            ))}
+          </div>}
+        </div>
+      )}
+
+      {/* ══ BUDGET ════════════════════════════════════════════════════════════ */}
+      {activeSection==='budget'&&(
+        <div>
+          <SectionHeader title="Presupuesto 50/30/20" subtitle={`Basado en ingresos de este mes: ${fmt$(totalIncome)}`}/>
+          {totalIncome===0&&<div style={{background:'var(--s2)',border:'1px solid var(--b1)',borderRadius:8,padding:'14px 18px',marginBottom:20,fontSize:12,color:'var(--g1)'}}>Registra tus ingresos del mes para activar el presupuesto automático. Ve a la pestaña <strong>Ingresos</strong>.</div>}
+          <div className="grid-3" style={{marginBottom:20}}>
+            {[{label:'Necesidades',key:'needs',spent:needsSpent,cats:NEED_CATS.join(', ')||'Sin categorías'},{label:'Deseos',key:'wants',spent:wantsSpent,cats:WANT_CATS.join(', ')||'Sin categorías'},{label:'Ahorro / Inversión',key:'save',spent:totalSaved,cats:'Ahorros registrados del período'}].map(b=>{
+              const budget=totalIncome*(rules[b.key]/100);
+              const pct=budget>0?Math.min(100,Math.round(b.spent/budget*100)):0;
+              const over=b.spent>budget&&budget>0;
+              return(
+                <div key={b.key} style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'22px'}}>
+                  <div style={{fontSize:9,fontWeight:700,letterSpacing:'.16em',textTransform:'uppercase',color:'var(--g2)',marginBottom:8}}>{b.label}</div>
+                  <div style={{fontSize:28,fontWeight:700,marginBottom:4}}>{rules[b.key]}%</div>
+                  <div style={{fontSize:12,color:'var(--g1)',marginBottom:14}}>Meta: {fmt$(budget)}</div>
+                  <div style={{height:3,background:'var(--b1)',borderRadius:99,marginBottom:8,overflow:'hidden'}}><div style={{height:'100%',background:over?'var(--g1)':'var(--text)',width:`${pct}%`,borderRadius:99,transition:'width .4s'}}/></div>
+                  <div style={{display:'flex',justifyContent:'space-between',fontSize:12,marginBottom:over?8:0}}>
+                    <span style={{color:'var(--g2)'}}>Gastado: {fmt$(b.spent)}</span>
+                    <span style={{fontWeight:700,color:over?'var(--g1)':'var(--text)'}}>{pct}%</span>
+                  </div>
+                  {over&&<div style={{fontSize:11,color:'var(--g1)',marginTop:6}}>⚠ Superaste en {fmt$(b.spent-budget)}</div>}
+                  <div style={{fontSize:10,color:'var(--g3)',marginTop:10,lineHeight:1.5}}>{b.cats}</div>
+                </div>
+              );
+            })}
+          </div>
+          {badHabits.length>0&&<div style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px'}}>
+            <div className="section-label">Hábitos financieros a corregir</div>
+            {badHabits.map((h,i)=>(<div key={i} style={{fontSize:13,lineHeight:1.7,padding:'10px 0',borderBottom:'1px solid var(--b1)',color:'var(--g1)'}}>{h}</div>))}
+          </div>}
+        </div>
+      )}
+
+      {/* ══ INCOME ════════════════════════════════════════════════════════════ */}
+      {activeSection==='income'&&(
+        <div>
+          <SectionHeader title="Ingresos" subtitle={`Total registrado: ${fmt$((finance.incomes||[]).reduce((s,i)=>s+(i.amount||0),0))}`} btnLabel="+ Registrar ingreso" onBtn={()=>toggleForm('income')} active={showForm==='income'}/>
+          {showForm==='income'&&(
+            <InlineFormWrap onSave={addIncome} onCancel={closeForm} saveLabel="Guardar ingreso" disabled={!form.amount||!form.source}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16}}>
+                <div><div className="inp-label">Fuente</div><input className="inp" placeholder="Salario, freelance, renta…" value={form.source||''} onChange={e=>setForm(f=>({...f,source:e.target.value}))}/></div>
+                <div><div className="inp-label">Monto ($)</div><input className="inp" type="number" min="0" placeholder="0.00" value={form.amount||''} onChange={e=>setForm(f=>({...f,amount:e.target.value}))}/></div>
+                <div><div className="inp-label">Nota (opcional)</div><input className="inp" placeholder="Detalles…" value={form.note||''} onChange={e=>setForm(f=>({...f,note:e.target.value}))}/></div>
+              </div>
+            </InlineFormWrap>
+          )}
+          {(finance.incomes||[]).length===0&&!showForm&&<div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}><div style={{fontSize:14,marginBottom:6}}>Sin ingresos registrados</div><div style={{fontSize:12}}>Agrégalos para activar el presupuesto automático.</div></div>}
+          {[...(finance.incomes||[])].reverse().map(i=>(
+            <div key={i.id} style={{display:'flex',alignItems:'center',gap:14,padding:'13px 0',borderBottom:'1px solid var(--b1)'}}>
+              <div style={{width:36,height:36,borderRadius:8,background:'var(--s2)',border:'1px solid var(--b1)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,flexShrink:0}}>↓</div>
+              <div style={{flex:1}}><div style={{fontSize:14,fontWeight:600}}>{fmt$(i.amount)}</div><div style={{fontSize:11,color:'var(--g2)',marginTop:2}}>{i.date} · {i.source}{i.note&&' · '+i.note}</div></div>
+              <button onClick={()=>setFinance(f=>({...f,incomes:(f.incomes||[]).filter(x=>x.id!==i.id)}))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16}}>×</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ══ SAVINGS ═══════════════════════════════════════════════════════════ */}
+      {activeSection==='savings'&&(
+        <div>
+          <SectionHeader title="Ahorros" subtitle={`Total acumulado: ${fmt$(totalSaved)}`} btnLabel="+ Agregar ahorro" onBtn={()=>toggleForm('saving')} active={showForm==='saving'}/>
+          {showForm==='saving'&&(
+            <InlineFormWrap onSave={addSaving} onCancel={closeForm} saveLabel="Guardar ahorro +10 XP" disabled={!form.amount||isNaN(form.amount)}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
+                <div><div className="inp-label">Monto ($)</div><input className="inp" type="number" min="0" placeholder="0.00" value={form.amount||''} onChange={e=>setForm(f=>({...f,amount:e.target.value}))}/></div>
+                <div><div className="inp-label">Nota (opcional)</div><input className="inp" placeholder="Ej. Quincena, bono…" value={form.note||''} onChange={e=>setForm(f=>({...f,note:e.target.value}))}/></div>
+              </div>
+            </InlineFormWrap>
+          )}
+          {savings.length===0&&!showForm&&<div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}><div style={{fontSize:14,marginBottom:6}}>Sin ahorros registrados aún</div></div>}
+          {[...savings].reverse().map(s=>(
+            <div key={s.id} style={{display:'flex',alignItems:'center',gap:14,padding:'13px 0',borderBottom:'1px solid var(--b1)'}}>
+              <div style={{width:36,height:36,borderRadius:8,background:'var(--s2)',border:'1px solid var(--b1)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,flexShrink:0}}>↑</div>
+              <div style={{flex:1}}><div style={{fontSize:14,fontWeight:600}}>{fmt$(s.amount)}</div><div style={{fontSize:11,color:'var(--g2)',marginTop:2}}>{s.date}{s.note&&' · '+s.note}</div></div>
+              <button onClick={()=>setFinance(f=>({...f,savings:f.savings.filter(x=>x.id!==s.id)}))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16}}>×</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ══ INVESTMENTS ═══════════════════════════════════════════════════════ */}
+      {activeSection==='investments'&&(
+        <div>
+          <SectionHeader title="Inversiones" subtitle={`Total invertido: ${fmt$(totalInvested)} · Retorno est./año: ${fmt$(investReturn)}`} btnLabel="+ Nueva inversión" onBtn={()=>toggleForm('investment')} active={showForm==='investment'}/>
+          {showForm==='investment'&&(
+            <InlineFormWrap onSave={addInvestment} onCancel={closeForm} saveLabel="Guardar inversión +15 XP" disabled={!form.amount||!form.name}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16,marginBottom:16}}>
+                <div><div className="inp-label">Nombre</div><input className="inp" placeholder="S&P 500, Bitcoin, CETES…" value={form.name||''} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
+                <div><div className="inp-label">Monto ($)</div><input className="inp" type="number" min="0" placeholder="0.00" value={form.amount||''} onChange={e=>setForm(f=>({...f,amount:e.target.value}))}/></div>
+                <div><div className="inp-label">Retorno anual (%)</div><input className="inp" type="number" placeholder="8" value={form.return||''} onChange={e=>setForm(f=>({...f,return:e.target.value}))}/></div>
+              </div>
+              <div><div className="inp-label">Tipo</div><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>{['acciones','etf','cripto','cetes','inmueble','otro'].map(t=>(<button key={t} onClick={()=>setForm(f=>({...f,type:t}))} className="btn btn-sm" style={{background:form.type===t?'var(--s3)':'transparent',color:form.type===t?'var(--text)':'var(--g2)',border:`1px solid ${form.type===t?'var(--b2)':'var(--b1)'}`,textTransform:'capitalize'}}>{t}</button>))}</div></div>
+            </InlineFormWrap>
+          )}
+          {investments.length===0&&!showForm&&<div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}><div style={{fontSize:14}}>Sin inversiones registradas aún</div></div>}
+          {investments.map(inv=>{
+            const annual=(inv.amount||0)*(inv.return||0)/100;
+            return(<div key={inv.id} style={{display:'flex',alignItems:'center',gap:14,padding:'13px 0',borderBottom:'1px solid var(--b1)'}}>
+              <div style={{width:36,height:36,borderRadius:8,background:'var(--s2)',border:'1px solid var(--b1)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:700,color:'var(--g1)',textTransform:'uppercase',flexShrink:0}}>{(inv.type||'').slice(0,3)}</div>
+              <div style={{flex:1}}><div style={{fontSize:14,fontWeight:600,marginBottom:2}}>{inv.name}</div><div style={{fontSize:11,color:'var(--g2)'}}>{inv.date} · {inv.return||0}% retorno anual</div></div>
+              <div style={{textAlign:'right',marginRight:8}}><div style={{fontSize:14,fontWeight:700}}>{fmt$(inv.amount)}</div><div style={{fontSize:11,color:'var(--g1)',marginTop:2}}>+{fmt$(annual)}/año</div></div>
+              <button onClick={()=>setFinance(f=>({...f,investments:f.investments.filter(x=>x.id!==inv.id)}))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16}}>×</button>
+            </div>);
+          })}
+        </div>
+      )}
+
+      {/* ══ EXPENSES ══════════════════════════════════════════════════════════ */}
+      {activeSection==='expenses'&&(
+        <div>
+          <SectionHeader title="Gastos" subtitle={`Total este mes: ${fmt$(totalExpenses)}`} btnLabel="− Registrar gasto" onBtn={()=>toggleForm('expense')} active={showForm==='expense'}/>
+          {showForm==='expense'&&(
+            <InlineFormWrap onSave={addExpense} onCancel={closeForm} saveLabel="Registrar gasto" disabled={!form.amount||!form.cat}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16,marginBottom:16}}>
+                <div><div className="inp-label">Monto ($)</div><input className="inp" type="number" min="0" placeholder="0.00" value={form.amount||''} onChange={e=>setForm(f=>({...f,amount:e.target.value}))}/></div>
+                <div><div className="inp-label">Nota (opcional)</div><input className="inp" placeholder="Descripción del gasto" value={form.note||''} onChange={e=>setForm(f=>({...f,note:e.target.value}))}/></div>
+              </div>
+              <div><div className="inp-label">Categoría</div><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>{EXPENSE_CATS.map(c=>(<button key={c} onClick={()=>setForm(f=>({...f,cat:c}))} className="btn btn-sm" style={{background:form.cat===c?'var(--s3)':'transparent',color:form.cat===c?'var(--text)':'var(--g2)',border:`1px solid ${form.cat===c?'var(--b2)':'var(--b1)'}`}}>{c}</button>))}</div></div>
+            </InlineFormWrap>
+          )}
+          {expenses.length===0&&!showForm&&<div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}><div style={{fontSize:14}}>Sin gastos registrados aún</div></div>}
+          {[...expenses].reverse().map(e=>(
+            <div key={e.id} style={{display:'flex',alignItems:'center',gap:14,padding:'13px 0',borderBottom:'1px solid var(--b1)'}}>
+              <div style={{width:36,height:36,borderRadius:8,background:'var(--s2)',border:'1px solid var(--b1)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:700,color:'var(--g2)',textTransform:'uppercase',flexShrink:0}}>{(e.cat||'').slice(0,3)}</div>
+              <div style={{flex:1}}><div style={{fontSize:14,fontWeight:600,marginBottom:2}}>{fmt$(e.amount)}</div><div style={{fontSize:11,color:'var(--g2)'}}>{e.date} · {e.cat}{e.note&&' · '+e.note}</div></div>
+              <button onClick={()=>setFinance(f=>({...f,expenses:f.expenses.filter(x=>x.id!==e.id)}))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16}}>×</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ══ DEBTS ═════════════════════════════════════════════════════════════ */}
+      {activeSection==='debts'&&(
+        <div>
+          <SectionHeader title="Deudas" subtitle={`Pendiente total: ${fmt$(totalRemaining)} de ${fmt$(totalDebt)}`} btnLabel="+ Nueva deuda" onBtn={()=>toggleForm('debt')} active={showForm==='debt'}/>
+          {showForm==='debt'&&(
+            <InlineFormWrap onSave={addDebt} onCancel={closeForm} saveLabel="Registrar deuda" disabled={!form.name||!form.total}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16,marginBottom:16}}>
+                <div><div className="inp-label">Nombre</div><input className="inp" placeholder="Tarjeta Banamex, Préstamo…" value={form.name||''} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
+                <div><div className="inp-label">Monto total ($)</div><input className="inp" type="number" min="0" placeholder="0.00" value={form.total||''} onChange={e=>setForm(f=>({...f,total:e.target.value}))}/></div>
+                <div><div className="inp-label">Tasa interés anual (%)</div><input className="inp" type="number" min="0" placeholder="0 si no aplica" value={form.rate||''} onChange={e=>setForm(f=>({...f,rate:e.target.value}))}/></div>
+              </div>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16,marginBottom:16}}>
+                <div><div className="inp-label">Próximo pago</div><input className="inp" type="date" value={form.nextDate||''} onChange={e=>setForm(f=>({...f,nextDate:e.target.value}))}/></div>
+                <div><div className="inp-label">Plazos restantes (meses)</div><input className="inp" type="number" min="1" placeholder="12" value={form.months||''} onChange={e=>setForm(f=>({...f,months:e.target.value}))}/></div>
+                <div><div className="inp-label">Nota (opcional)</div><input className="inp" placeholder="Detalles…" value={form.note||''} onChange={e=>setForm(f=>({...f,note:e.target.value}))}/></div>
+              </div>
+              <div><div className="inp-label">Tipo</div><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>{DEBT_TYPES.map(t=>(<button key={t} onClick={()=>setForm(f=>({...f,type:t}))} className="btn btn-sm" style={{background:form.type===t?'var(--s3)':'transparent',color:form.type===t?'var(--text)':'var(--g2)',border:`1px solid ${form.type===t?'var(--b2)':'var(--b1)'}`}}>{t}</button>))}</div></div>
+              {form.total&&form.months&&<div style={{marginTop:14,background:'var(--s2)',borderRadius:8,padding:'12px 16px',display:'flex',gap:24}}>
+                <div><div style={{fontSize:16,fontWeight:700}}>{fmt$(parseFloat(form.total||0)/parseInt(form.months||1))}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>Pago mensual sugerido</div></div>
+                {form.rate&&parseFloat(form.rate)>0&&<div><div style={{fontSize:16,fontWeight:700}}>{fmt$(parseFloat(form.total||0)*(parseFloat(form.rate)/100)*(parseInt(form.months||1)/12))}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>Interés estimado</div></div>}
+              </div>}
+            </InlineFormWrap>
+          )}
+
+          {/* Pay inline form */}
+          {payId&&(()=>{const d=debtWithCalcs.find(x=>x.id===payId);if(!d)return null;return(
+            <div className="fade-in" style={{marginBottom:20,background:'var(--s1)',border:'1px solid var(--b2)',borderRadius:10,padding:'20px 24px'}}>
+              <div style={{fontSize:13,fontWeight:700,marginBottom:4}}>Registrar pago — {d.name}</div>
+              <div style={{fontSize:12,color:'var(--g1)',marginBottom:14}}>Pendiente: {fmt$(d.remaining)}{d.suggestedMonthly&&` · Sugerido: ${fmt$(d.suggestedMonthly)}`}</div>
+              <div style={{display:'flex',gap:12,alignItems:'flex-end'}}>
+                <div style={{flex:1}}><div className="inp-label">Monto a pagar ($)</div><input className="inp" type="number" min="0" max={d.remaining} placeholder={d.suggestedMonthly?d.suggestedMonthly.toFixed(2):'0.00'} value={payAmt} onChange={e=>setPayAmt(e.target.value)} autoFocus/></div>
+                <button className="btn btn-red" onClick={registerPayment} disabled={!payAmt||parseFloat(payAmt)<=0} style={{marginBottom:0}}>Confirmar pago</button>
+                <button className="btn btn-ghost" onClick={()=>{setPayId(null);setPayAmt('');}}>Cancelar</button>
+              </div>
+            </div>
+          );})()}
+
+          {debts.length===0&&!showForm&&<div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}><div style={{fontSize:14,marginBottom:6}}>Sin deudas registradas</div><div style={{fontSize:12}}>Si no tienes deudas, ¡mejor!</div></div>}
+
+          {/* Global progress */}
+          {debts.length>0&&<div style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px',marginBottom:20}}>
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:10}}>
+              <div className="section-label" style={{marginBottom:0}}>Progreso general</div>
+              <div style={{fontSize:12,fontWeight:700}}>{totalDebt>0?Math.round(totalPaid/totalDebt*100):0}% pagado</div>
+            </div>
+            <div style={{height:3,background:'var(--b1)',borderRadius:99,overflow:'hidden',marginBottom:14}}><div style={{height:'100%',background:'var(--text)',width:`${totalDebt>0?totalPaid/totalDebt*100:0}%`,borderRadius:99,transition:'width .5s'}}/></div>
+            <div style={{display:'flex',gap:28}}>
+              {[['Pagado',fmt$(totalPaid)],['Pendiente',fmt$(totalRemaining)],['Liquidadas',debts.filter(d=>d.paid>=(d.total||0)&&d.total>0).length+' deuda(s)']].map(([l,v])=>(<div key={l}><div style={{fontSize:16,fontWeight:700}}>{v}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:3,textTransform:'uppercase',letterSpacing:'.08em'}}>{l}</div></div>))}
+            </div>
+          </div>}
+
+          {debtWithCalcs.map(d=>{
+            const isLiquidated=d.paid>=(d.total||0)&&d.total>0;
+            const isExp=expandDebtId===d.id;
+            return(
+              <div key={d.id} style={{background:'var(--s1)',border:`1px solid ${d.isOverdue?'var(--b3)':d.isDueSoon?'var(--b2)':'var(--b1)'}`,borderRadius:10,padding:'20px',marginBottom:12,opacity:isLiquidated?.5:1,transition:'opacity .2s'}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+                  <div>
+                    <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}>
+                      <div style={{fontSize:14,fontWeight:700}}>{d.name}</div>
+                      <span style={{fontSize:9,padding:'2px 7px',border:'1px solid var(--b2)',borderRadius:3,color:'var(--g2)',textTransform:'uppercase',letterSpacing:'.06em'}}>{d.type||'Otro'}</span>
+                      {isLiquidated&&<span style={{fontSize:9,padding:'2px 7px',border:'1px solid var(--b2)',borderRadius:3,color:'var(--g1)',textTransform:'uppercase',letterSpacing:'.06em'}}>Liquidada</span>}
+                      {d.isOverdue&&<span style={{fontSize:9,padding:'2px 7px',border:'1px solid var(--b3)',borderRadius:3,color:'var(--g1)',textTransform:'uppercase',letterSpacing:'.06em'}}>Vencida</span>}
+                      {d.isDueSoon&&!d.isOverdue&&<span style={{fontSize:9,padding:'2px 7px',border:'1px solid var(--b2)',borderRadius:3,color:'var(--text)',textTransform:'uppercase',letterSpacing:'.06em'}}>Vence pronto</span>}
+                    </div>
+                    <div style={{fontSize:11,color:'var(--g2)'}}>{d.date}{d.nextDateFmt&&!isLiquidated&&` · Próximo pago: ${d.nextDateFmt}`}</div>
+                  </div>
+                  <div style={{display:'flex',gap:8}}>
+                    {!isLiquidated&&<button className="btn btn-ghost btn-sm" onClick={()=>{setPayId(d.id);setPayAmt('');setShowForm(null);}}>Registrar pago</button>}
+                    <button onClick={()=>setExpandDebtId(isExp?null:d.id)} style={{background:'none',border:'none',color:'var(--g2)',cursor:'pointer',fontSize:11}}>{isExp?'↑':'↓'}</button>
+                    <button onClick={()=>setFinance(f=>({...f,debts:f.debts.filter(x=>x.id!==d.id)}))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16}}>×</button>
+                  </div>
+                </div>
+                <div style={{marginBottom:10}}>
+                  <div style={{display:'flex',justifyContent:'space-between',fontSize:12,marginBottom:6}}><span style={{color:'var(--g1)'}}>Pagado {fmt$(d.paid||0)} de {fmt$(d.total)}</span><span style={{fontWeight:700}}>{d.pct}%</span></div>
+                  <div style={{height:3,background:'var(--b1)',borderRadius:99,overflow:'hidden'}}><div style={{height:'100%',background:'var(--text)',width:`${d.pct}%`,borderRadius:99,transition:'width .5s'}}/></div>
+                </div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(120px,1fr))',gap:10,paddingTop:10,borderTop:'1px solid var(--b1)'}}>
+                  <div><div style={{fontSize:14,fontWeight:700}}>{fmt$(d.remaining)}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>Por pagar</div></div>
+                  {d.suggestedMonthly&&<div><div style={{fontSize:14,fontWeight:700}}>{fmt$(d.suggestedMonthly)}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>Pago mens. sug.</div></div>}
+                  {d.interestCost!=null&&<div><div style={{fontSize:14,fontWeight:700}}>{fmt$(d.interestCost)}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>Interés estimado</div></div>}
+                  {d.daysLeft!==null&&<div><div style={{fontSize:14,fontWeight:700}}>{d.isOverdue?`-${Math.abs(d.daysLeft)}d`:`${d.daysLeft}d`}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>{d.isOverdue?'Días vencida':'Días restantes'}</div></div>}
+                  {d.months>0&&<div><div style={{fontSize:14,fontWeight:700}}>{d.months}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>Plazos (meses)</div></div>}
+                </div>
+                {isExp&&(d.payments||[]).length>0&&(
+                  <div style={{marginTop:14,paddingTop:14,borderTop:'1px solid var(--b1)'}}>
+                    <div className="section-label">Historial de pagos</div>
+                    {[...(d.payments||[])].reverse().slice(0,5).map(p=>(<div key={p.id} style={{display:'flex',justifyContent:'space-between',fontSize:12,padding:'5px 0',borderBottom:'1px solid var(--b1)',color:'var(--g1)'}}><span>{p.date}</span><span style={{fontWeight:600}}>{fmt$(p.amount)}</span></div>))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      </div>
+      )}
+
+      {/* ══ FINANCIAL GOALS ═══════════════════════════════════════════════════ */}
+      {activeSection==='fingoals'&&(
+        <div>
+          <SectionHeader title="Metas Financieras" subtitle="Define a qué estás ahorrando" btnLabel="+ Nueva meta" onBtn={()=>toggleForm('fingoal')} active={showForm==='fingoal'}/>
+          {showForm==='fingoal'&&(
+            <InlineFormWrap onSave={addFinGoal} onCancel={closeForm} saveLabel="Crear meta +10 XP" disabled={!form.name||!form.target}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16,marginBottom:16}}>
+                <div><div className="inp-label">Nombre de la meta</div><input className="inp" placeholder="Fondo emergencia, viaje, auto…" value={form.name||''} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
+                <div><div className="inp-label">Monto objetivo ($)</div><input className="inp" type="number" min="0" placeholder="0.00" value={form.target||''} onChange={e=>setForm(f=>({...f,target:e.target.value}))}/></div>
+                <div><div className="inp-label">Fecha objetivo</div><input className="inp" type="date" value={form.deadline||''} onChange={e=>setForm(f=>({...f,deadline:e.target.value}))}/></div>
+              </div>
+              <div><div className="inp-label">¿Por qué es importante esta meta?</div><input className="inp" placeholder="Motivación detrás de la meta" value={form.note||''} onChange={e=>setForm(f=>({...f,note:e.target.value}))}/></div>
+            </InlineFormWrap>
+          )}
+          {(finance.finGoals||[]).length===0&&!showForm&&<div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}><div style={{fontSize:14}}>Sin metas financieras aún</div></div>}
+          {(finance.finGoals||[]).map(g=>{
+            const pct=g.target>0?Math.min(100,Math.round((g.saved||0)/g.target*100)):0;
+            const remaining=Math.max(0,g.target-(g.saved||0));
+            const monthlyContrib=totalIncome*(rules.save/100)||1;
+            const monthsLeft=monthlyContrib>0?Math.ceil(remaining/monthlyContrib):null;
+            return(
+              <div key={g.id} style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px',marginBottom:12}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+                  <div><div style={{fontSize:14,fontWeight:700,marginBottom:3}}>{g.name}</div><div style={{fontSize:11,color:'var(--g2)'}}>{g.date}{g.deadline&&' · Meta: '+g.deadline}{g.note&&' · '+g.note}</div></div>
+                  <div style={{display:'flex',gap:8}}>
+                    <button className="btn btn-ghost btn-sm" onClick={()=>{const a=window.prompt('¿Cuánto contribuir?');if(a&&!isNaN(a))setFinance(f=>({...f,finGoals:f.finGoals.map(x=>x.id===g.id?{...x,saved:Math.min((x.saved||0)+parseFloat(a),x.target)}:x)}));}}>+ Contribuir</button>
+                    <button onClick={()=>setFinance(f=>({...f,finGoals:f.finGoals.filter(x=>x.id!==g.id)}))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16}}>×</button>
+                  </div>
+                </div>
+                <div style={{marginBottom:10}}>
+                  <div style={{display:'flex',justifyContent:'space-between',fontSize:12,marginBottom:6}}><span style={{color:'var(--g1)'}}>{fmt$(g.saved||0)} de {fmt$(g.target)}</span><span style={{fontWeight:700}}>{pct}%</span></div>
+                  <div style={{height:3,background:'var(--b1)',borderRadius:99,overflow:'hidden'}}><div style={{height:'100%',background:'var(--text)',width:`${pct}%`,borderRadius:99,transition:'width .5s'}}/></div>
+                </div>
+                <div style={{display:'flex',gap:24,paddingTop:10,borderTop:'1px solid var(--b1)'}}>
+                  <div><div style={{fontSize:14,fontWeight:700}}>{fmt$(remaining)}</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>Por alcanzar</div></div>
+                  {monthsLeft&&<div><div style={{fontSize:14,fontWeight:700}}>{monthsLeft} mes(es)</div><div style={{fontSize:9,color:'var(--g2)',marginTop:2,textTransform:'uppercase',letterSpacing:'.08em'}}>Tiempo estimado</div></div>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ══ EDUCATION ═════════════════════════════════════════════════════════ */}
+      {activeSection==='education'&&(
+        <div>
+          <div style={{fontSize:20,fontWeight:700,marginBottom:20}}>Educación Financiera</div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:24,alignItems:'start'}}>
+            <div>
+              <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:18}}>
+                {EDU_CATS.map(c=>(<button key={c} onClick={()=>setEduCat(c)} className="btn btn-sm" style={{background:eduCat===c?'var(--s3)':'transparent',color:eduCat===c?'var(--text)':'var(--g2)',border:`1px solid ${eduCat===c?'var(--b2)':'var(--b1)'}`}}>{c}</button>))}
+              </div>
+              {EDU_CONTENT.filter(e=>e.cat===eduCat).map((e,i)=>(
+                <div key={i} style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px',marginBottom:10}}>
+                  <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>{e.title}</div>
+                  <div style={{fontSize:13,lineHeight:1.8,color:'var(--g1)'}}>{e.body}</div>
+                </div>
+              ))}
+            </div>
+            <div>
+              <div style={{background:'var(--s2)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px',marginBottom:14}}>
+                <div className="section-label">Consejo de KRONOS</div>
+                <div style={{fontSize:13,lineHeight:1.8,color:'var(--g1)',fontStyle:'italic'}}>"La independencia financiera no se logra ganando más. Se logra gastando menos que lo que ganas, consistentemente, durante años. El ingreso alto sin disciplina produce pobreza disfrazada de lujo."</div>
+              </div>
+              <div style={{background:'var(--s1)',border:'1px solid var(--b1)',borderRadius:10,padding:'20px'}}>
+                <div className="section-label">Mis consejos financieros</div>
+                <div style={{display:'flex',gap:8,marginBottom:14}}>
+                  <input className="inp" style={{flex:1}} placeholder="Escribe un consejo que te haya funcionado…" value={tipForm} onChange={e=>setTipForm(e.target.value)} onKeyDown={e=>e.key==='Enter'&&saveUserTip()}/>
+                  <button className="btn btn-red btn-sm" onClick={saveUserTip} disabled={!tipForm.trim()}>Guardar</button>
+                </div>
+                {userTips.length===0&&<div style={{fontSize:12,color:'var(--g3)'}}>Sin consejos propios aún.</div>}
+                {userTips.map(t=>(<div key={t.id} style={{display:'flex',gap:10,padding:'9px 0',borderBottom:'1px solid var(--b1)',alignItems:'flex-start'}}>
+                  <div style={{flex:1,fontSize:12,lineHeight:1.65,fontStyle:'italic'}}>"{t.text}"</div>
+                  <div style={{fontSize:10,color:'var(--g3)',flexShrink:0}}>{t.date}</div>
+                  <button onClick={()=>{const u=userTips.filter(x=>x.id!==t.id);setUserTips(u);DB.set('fin_tips',u);}} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:14}}>×</button>
+                </div>))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+    </div>
+    </div>
+  );
+});
+
+
+// ─── Diary ────────────────────────────────────────────────────────────────────
+// ─── Diary ────────────────────────────────────────────────────────────────────
+const DiaryTab=memo(({diary,setDiary,addXP})=>{
+  const {reflections=[],code={doAgain:[],dontDoAgain:[],principles:[],laws:[],rules:[]}}=diary;
+  const [section,setSection]=useState('reflections');
+  const [showForm,setShowForm]=useState(false);
+  const [form,setForm]=useState({date:new Date().toISOString().slice(0,10),title:'',body:'',advice:'',adviceWhy:'',emotion:'',tags:''});
+  const [expandId,setExpandId]=useState(null);
+  const [codeSection,setCodeSection]=useState('principles');
+  const [codeForm,setCodeForm]=useState('');
+  const [monthView,setMonthView]=useState(null);
+
+  const resetForm=()=>setForm({date:new Date().toISOString().slice(0,10),title:'',body:'',advice:'',adviceWhy:'',emotion:'',tags:''});
+
+  const saveReflection=()=>{
+    if(!form.body?.trim())return;
+    const r={id:Date.now(),date:form.date,title:form.title,body:form.body,advice:form.advice,adviceWhy:form.adviceWhy,emotion:form.emotion,tags:form.tags.split(',').map(t=>t.trim()).filter(Boolean)};
+    setDiary(d=>({...d,reflections:[r,...d.reflections]}));
+    addXP(15,'Reflexión escrita');
+    resetForm();setShowForm(false);
+    toast('Reflexión guardada','+15 XP','✦');
+  };
+
+  const addCodeItem=(cat)=>{
+    if(!codeForm.trim())return;
+    setDiary(d=>({...d,code:{...d.code,[cat]:[...(d.code[cat]||[]),{id:Date.now(),text:codeForm,date:new Date().toISOString().slice(0,10)}]}}));
+    setCodeForm('');
+  };
+
+  const months=useMemo(()=>{
+    const m={};
+    reflections.forEach(r=>{const k=r.date.slice(0,7);if(!m[k])m[k]=[];m[k].push(r);});
+    return Object.entries(m).sort((a,b)=>b[0].localeCompare(a[0]));
+  },[reflections]);
+
+  const EMOTIONS=['😔','😐','🙂','😊','😄','😤','😰','🤔','💪','🙏'];
+  const CODE_CATS=[
+    {id:'doAgain',label:'Volvería a hacer'},
+    {id:'dontDoAgain',label:'No volvería a hacer'},
+    {id:'principles',label:'Principios'},
+    {id:'laws',label:'Leyes personales'},
+    {id:'rules',label:'Reglas de vida'},
+  ];
+  const SECTIONS=[{id:'reflections',label:'Reflexiones'},{id:'code',label:'Código Personal'},{id:'book',label:'Libro Mensual'}];
+
+  return(
+    <div className="fade-in">
+      {/* ── Header ── */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20}}>
+        <div>
+          <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.01em',marginBottom:4}}>Diario Personal</div>
+          <div style={{fontSize:12,color:'var(--g1)'}}>{reflections.length} reflexión(es) · {Object.keys(code).reduce((s,k)=>s+(code[k]||[]).length,0)} entradas en código personal</div>
+        </div>
+        {section==='reflections'&&(
+          <button className="btn btn-red" onClick={()=>{setShowForm(v=>!v);resetForm();}}>
+            {showForm?'✕ Cancelar':'+ Nueva reflexión'}
+          </button>
+        )}
+      </div>
+
+      {/* ── Tabs ── */}
+      <div style={{display:'flex',borderBottom:'1px solid var(--b1)',marginBottom:24}}>
+        {SECTIONS.map(s=>(<button key={s.id} onClick={()=>{setSection(s.id);setShowForm(false);}} style={{background:'none',border:'none',borderBottom:`2px solid ${section===s.id?'var(--text)':'transparent'}`,padding:'10px 18px',fontSize:11,fontWeight:700,color:section===s.id?'var(--text)':'var(--g2)',letterSpacing:'.1em',textTransform:'uppercase',cursor:'pointer',marginBottom:-1,transition:'all .16s'}}>{s.label}</button>))}
+      </div>
+
+      {/* ── NEW REFLECTION FORM — inline, full width ── */}
+      {section==='reflections'&&showForm&&(
+        <div className="fade-in" style={{marginBottom:28}}>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20,marginBottom:20}}>
+            {/* Left column */}
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+                <div><div className="inp-label">Fecha</div><input className="inp" type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></div>
+                <div><div className="inp-label">Título (opcional)</div><input className="inp" placeholder="¿Sobre qué reflexionas?" value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))}/></div>
+              </div>
+              <div>
+                <div className="inp-label">Reflexión — experiencia, anécdota, aprendizaje</div>
+                <textarea className="inp" rows={9} placeholder="Describe la situación, lo que sentiste, lo que pasó…" value={form.body} onChange={e=>setForm(f=>({...f,body:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/>
+              </div>
+              <div>
+                <div className="inp-label">Emoción predominante</div>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:6}}>
+                  {EMOTIONS.map(e=>(<button key={e} onClick={()=>setForm(f=>({...f,emotion:f.emotion===e?'':e}))} style={{background:form.emotion===e?'var(--s3)':'transparent',border:`1.5px solid ${form.emotion===e?'var(--b3)':'var(--b1)'}`,borderRadius:8,padding:'6px 10px',fontSize:20,cursor:'pointer',transition:'all .16s',transform:form.emotion===e?'scale(1.18)':'scale(1)'}}>{e}</button>))}
+                </div>
+              </div>
+            </div>
+            {/* Right column */}
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <div>
+                <div className="inp-label">Consejo personal que extraes</div>
+                <input className="inp" placeholder="¿Qué te dirías a ti mismo sobre esto?" value={form.advice} onChange={e=>setForm(f=>({...f,advice:e.target.value}))}/>
+              </div>
+              <div>
+                <div className="inp-label">¿Por qué escribes este consejo?</div>
+                <textarea className="inp" rows={5} placeholder="El contexto que originó este consejo…" value={form.adviceWhy} onChange={e=>setForm(f=>({...f,adviceWhy:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/>
+              </div>
+              <div>
+                <div className="inp-label">Etiquetas (separadas por coma)</div>
+                <input className="inp" placeholder="aprendizaje, relaciones, trabajo…" value={form.tags} onChange={e=>setForm(f=>({...f,tags:e.target.value}))}/>
+              </div>
+              <div style={{background:'var(--s2)',border:'1px solid var(--b1)',borderRadius:8,padding:'16px',flex:1}}>
+                <div style={{fontSize:9,fontWeight:700,letterSpacing:'.16em',textTransform:'uppercase',color:'var(--g2)',marginBottom:10}}>Recuerda incluir</div>
+                {['La situación exacta que ocurrió','Lo que sentiste en ese momento','El aprendizaje concreto que llevas','El consejo que te darías en el futuro'].map(t=>(<div key={t} style={{fontSize:12,color:'var(--g1)',padding:'6px 0',borderBottom:'1px solid var(--b1)',lineHeight:1.6}}>· {t}</div>))}
+              </div>
+            </div>
+          </div>
+          <div style={{display:'flex',gap:10,paddingTop:16,borderTop:'1px solid var(--b1)'}}>
+            <button className="btn btn-red" onClick={saveReflection} disabled={!form.body.trim()} style={{minWidth:200}}>Guardar reflexión · +15 XP</button>
+            <button className="btn btn-ghost" onClick={()=>setShowForm(false)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Reflections list ── */}
+      {section==='reflections'&&(
+        <div>
+          {reflections.length===0&&!showForm&&(
+            <div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}>
+              <div style={{fontSize:32,marginBottom:12,opacity:.3}}>✦</div>
+              <div style={{fontSize:14,marginBottom:6}}>Sin reflexiones aún</div>
+              <div style={{fontSize:12}}>La escritura regular es una de las herramientas más poderosas de autoconocimiento.</div>
+            </div>
+          )}
+          {reflections.map(r=>(
+            <div key={r.id} className="card" style={{marginBottom:10,cursor:'pointer'}} onClick={()=>setExpandId(expandId===r.id?null:r.id)}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+                <div style={{flex:1,paddingRight:12}}>
+                  <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:5}}>
+                    {r.emotion&&<span style={{fontSize:18}}>{r.emotion}</span>}
+                    <div style={{fontSize:14,fontWeight:600}}>{r.title||'Reflexión sin título'}</div>
+                  </div>
+                  <div style={{fontSize:11,color:'var(--g2)'}}>{r.date}{r.tags?.length>0&&' · '+r.tags.join(', ')}</div>
+                </div>
+                <div style={{display:'flex',gap:8,alignItems:'center',flexShrink:0}}>
+                  <div style={{fontSize:10,color:'var(--g2)'}}>{expandId===r.id?'↑ cerrar':'↓ ver'}</div>
+                  <button onClick={e=>{e.stopPropagation();setDiary(d=>({...d,reflections:d.reflections.filter(x=>x.id!==r.id)}));}} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16}}>×</button>
+                </div>
+              </div>
+              {expandId===r.id&&(
+                <div style={{marginTop:16,paddingTop:16,borderTop:'1px solid var(--b1)'}}>
+                  <div style={{display:'grid',gridTemplateColumns:r.advice?'1fr 1fr':'1fr',gap:20}}>
+                    <div style={{fontSize:13,lineHeight:1.85,color:'var(--text)',whiteSpace:'pre-wrap'}}>{r.body}</div>
+                    {r.advice&&(
+                      <div>
+                        <div style={{background:'var(--s2)',border:'1px solid var(--b1)',borderRadius:8,padding:'16px'}}>
+                          <div style={{fontSize:9,fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase',color:'var(--g2)',marginBottom:8}}>Consejo personal</div>
+                          <div style={{fontSize:14,fontWeight:700,marginBottom:r.adviceWhy?10:0,lineHeight:1.5}}>"{r.advice}"</div>
+                          {r.adviceWhy&&<div style={{fontSize:12,color:'var(--g1)',lineHeight:1.7,fontStyle:'italic',borderTop:'1px solid var(--b1)',paddingTop:10,marginTop:8}}>{r.adviceWhy}</div>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Personal Code ── */}
+      {section==='code'&&(
+        <div>
+          <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:20}}>
+            {CODE_CATS.map(c=>(<button key={c.id} onClick={()=>setCodeSection(c.id)} className="btn btn-sm" style={{background:codeSection===c.id?'var(--s3)':'transparent',color:codeSection===c.id?'var(--text)':'var(--g2)',border:`1px solid ${codeSection===c.id?'var(--b2)':'var(--b1)'}`}}>{c.label}</button>))}
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20,alignItems:'start'}}>
+            <div>
+              <div className="card">
+                <div style={{fontSize:14,fontWeight:700,marginBottom:14}}>{CODE_CATS.find(c=>c.id===codeSection)?.label}</div>
+                <div style={{display:'flex',gap:8,marginBottom:16}}>
+                  <input className="inp" value={codeForm} onChange={e=>setCodeForm(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addCodeItem(codeSection)} placeholder="Escribe una entrada y presiona Enter…" style={{flex:1}}/>
+                  <button className="btn btn-red btn-sm" onClick={()=>addCodeItem(codeSection)} disabled={!codeForm.trim()}>Agregar</button>
+                </div>
+                {(code[codeSection]||[]).length===0&&<div style={{color:'var(--g2)',fontSize:12,padding:'20px 0',textAlign:'center'}}>Sin entradas aún.</div>}
+                {[...(code[codeSection]||[])].reverse().map((item,i)=>(
+                  <div key={item.id} style={{display:'flex',gap:12,alignItems:'flex-start',padding:'11px 0',borderBottom:'1px solid var(--b1)'}}>
+                    <div style={{fontSize:10,color:'var(--g3)',fontFamily:'monospace',paddingTop:3,flexShrink:0}}>{String((code[codeSection]||[]).length-i).padStart(2,'0')}</div>
+                    <div style={{flex:1,fontSize:13,lineHeight:1.65}}>{item.text}</div>
+                    <div style={{fontSize:10,color:'var(--g3)',flexShrink:0,paddingTop:2}}>{item.date}</div>
+                    <button onClick={()=>setDiary(d=>({...d,code:{...d.code,[codeSection]:d.code[codeSection].filter(x=>x.id!==item.id)}}))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:14,flexShrink:0}}>×</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="card" style={{marginBottom:12,background:'var(--s2)'}}>
+                <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--g2)',marginBottom:12}}>Tu código personal</div>
+                <div style={{fontSize:12,color:'var(--g1)',lineHeight:1.8}}>Estos son los principios que rigen tu vida. Cada entrada aquí es una lección comprada con experiencia real. Escríbelas con la precisión de alguien que no quiere cometer el mismo error dos veces.</div>
+              </div>
+              <div className="card">
+                <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--g2)',marginBottom:12}}>Resumen</div>
+                {CODE_CATS.map(c=>(<div key={c.id} style={{display:'flex',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid var(--b1)',fontSize:12}}>
+                  <span style={{color:'var(--g1)'}}>{c.label}</span>
+                  <span style={{fontWeight:700}}>{(code[c.id]||[]).length}</span>
+                </div>))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Monthly Book ── */}
+      {section==='book'&&(
+        <div>
+          <div style={{display:'grid',gridTemplateColumns:'2fr 1fr',gap:20,alignItems:'start'}}>
+            <div>
+              {months.length===0&&<div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}>
+                <div style={{fontSize:12}}>Cuando tengas reflexiones escritas, aquí aparecerá tu libro mensual.</div>
+              </div>}
+              {months.map(([month,refs])=>{
+                const label=new Date(month+'-01').toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+                const isOpen=monthView===month;
+                return(
+                  <div key={month} className="card" style={{marginBottom:10}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer'}} onClick={()=>setMonthView(isOpen?null:month)}>
+                      <div><div style={{fontSize:14,fontWeight:700,textTransform:'capitalize'}}>{label}</div><div style={{fontSize:11,color:'var(--g1)',marginTop:2}}>{refs.length} reflexión(es)</div></div>
+                      <div style={{fontSize:10,color:'var(--g2)',letterSpacing:'.06em'}}>{isOpen?'Cerrar ↑':'Ver ↓'}</div>
+                    </div>
+                    {isOpen&&(
+                      <div style={{marginTop:18,paddingTop:18,borderTop:'1px solid var(--b1)'}}>
+                        {refs.map(r=>(
+                          <div key={r.id} style={{marginBottom:20,paddingBottom:20,borderBottom:'1px solid var(--b1)'}}>
+                            <div style={{display:'flex',gap:8,alignItems:'center',marginBottom:10}}>
+                              {r.emotion&&<span style={{fontSize:18}}>{r.emotion}</span>}
+                              <div style={{fontSize:13,fontWeight:700}}>{r.title||'Reflexión'}</div>
+                              <div style={{fontSize:10,color:'var(--g2)',marginLeft:'auto'}}>{r.date}</div>
+                            </div>
+                            <div style={{fontSize:13,lineHeight:1.8,color:'var(--g1)',whiteSpace:'pre-wrap',marginBottom:r.advice?12:0}}>{r.body}</div>
+                            {r.advice&&<div style={{fontSize:12,fontStyle:'italic',color:'var(--g2)',paddingLeft:14,borderLeft:'2px solid var(--b2)'}}>"{r.advice}"</div>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="card" style={{background:'var(--s2)'}}>
+              <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--g2)',marginBottom:12}}>Elementos del libro mensual</div>
+              {['Fecha en cada reflexión','Aprendizajes clave','Emociones predominantes','Metas del mes','Cambios observados en ti','Consejos extraídos','Situaciones que te marcaron'].map(e=>(<div key={e} style={{fontSize:12,color:'var(--g1)',padding:'7px 0',borderBottom:'1px solid var(--b1)',lineHeight:1.5}}>· {e}</div>))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});
+
+// ─── Personal Development ─────────────────────────────────────────────────────
+const DevPersonalTab=memo(({progress,setProgress,addXP})=>{
+  const {entries=[]}=progress;
+  const [showForm,setShowForm]=useState(false);
+  const [form,setForm]=useState({date:new Date().toISOString().slice(0,10),title:'',actions:'',goals:'',memories:'',category:'general'});
+  const [expandId,setExpandId]=useState(null);
+  const [photo,setPhoto]=useState(null);
+  const fileRef=useRef(null);
+
+  const handlePhoto=(e)=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=(ev)=>setPhoto(ev.target.result);
+    reader.readAsDataURL(file);
+  };
+
+  const resetForm=()=>{setForm({date:new Date().toISOString().slice(0,10),title:'',actions:'',goals:'',memories:'',category:'general'});setPhoto(null);};
+
+  const save=()=>{
+    if(!form.title?.trim()&&!form.actions?.trim()&&!photo)return;
+    setProgress(p=>({...p,entries:[{id:Date.now(),...form,photo:photo||null},...p.entries]}));
+    addXP(20,'Progreso personal registrado');
+    resetForm();setShowForm(false);
+    toast('Registro guardado','+20 XP','↑');
+  };
+
+  const CATS=[{id:'general',l:'General'},{id:'salud',l:'Salud'},{id:'mente',l:'Mente'},{id:'relaciones',l:'Relaciones'},{id:'carrera',l:'Carrera'},{id:'habitos',l:'Hábitos'}];
+
+  return(
+    <div className="fade-in">
+      {/* Header */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20}}>
+        <div>
+          <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.01em',marginBottom:4}}>Progreso Personal</div>
+          <div style={{fontSize:12,color:'var(--g1)'}}>{entries.length} registro(s) · Documenta tu evolución con el tiempo</div>
+        </div>
+        <button className="btn btn-red" onClick={()=>{setShowForm(v=>!v);resetForm();}}>{showForm?'✕ Cancelar':'+ Nuevo registro'}</button>
+      </div>
+
+      {/* ── Inline form ── */}
+      {showForm&&(
+        <div className="fade-in" style={{marginBottom:28}}>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20,marginBottom:20}}>
+            {/* Left */}
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+                <div><div className="inp-label">Fecha</div><input className="inp" type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></div>
+                <div><div className="inp-label">Título / Hito</div><input className="inp" placeholder="Ej. Primer mes sin azúcar…" value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))}/></div>
+              </div>
+              <div><div className="inp-label">Categoría</div><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>{CATS.map(c=>(<button key={c.id} onClick={()=>setForm(f=>({...f,category:c.id}))} className="btn btn-sm" style={{background:form.category===c.id?'var(--s3)':'transparent',color:form.category===c.id?'var(--text)':'var(--g2)',border:`1px solid ${form.category===c.id?'var(--b2)':'var(--b1)'}`}}>{c.l}</button>))}</div></div>
+              <div><div className="inp-label">Acciones que estás realizando</div><textarea className="inp" rows={5} placeholder="¿Qué estás haciendo diferente?" value={form.actions} onChange={e=>setForm(f=>({...f,actions:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/></div>
+              <div><div className="inp-label">Metas registradas</div><textarea className="inp" rows={4} placeholder="¿Hacia dónde vas?" value={form.goals} onChange={e=>setForm(f=>({...f,goals:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/></div>
+            </div>
+            {/* Right */}
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <div><div className="inp-label">Recuerdo o momento importante</div><textarea className="inp" rows={5} placeholder="Algo que no quieres olvidar…" value={form.memories} onChange={e=>setForm(f=>({...f,memories:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/></div>
+              <div>
+                <div className="inp-label">Foto (opcional)</div>
+                <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={handlePhoto} style={{display:'none'}}/>
+                <div style={{marginTop:6,marginBottom:10,display:'flex',gap:8}}>
+                  <button className="btn btn-ghost btn-sm" onClick={()=>fileRef.current?.click()}>📷 Subir / Tomar foto</button>
+                  {photo&&<button className="btn btn-ghost btn-sm" onClick={()=>setPhoto(null)}>× Quitar</button>}
+                </div>
+                {photo
+                  ?<img src={photo} alt="" style={{width:'100%',maxHeight:280,objectFit:'cover',borderRadius:8,border:'1px solid var(--b1)'}}/>
+                  :<div style={{width:'100%',height:180,background:'var(--s2)',border:'2px dashed var(--b1)',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:8,cursor:'pointer'}} onClick={()=>fileRef.current?.click()}>
+                    <div style={{fontSize:28,opacity:.25}}>📷</div>
+                    <div style={{fontSize:11,color:'var(--g3)'}}>Toca para agregar una foto</div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+          <div style={{display:'flex',gap:10,paddingTop:16,borderTop:'1px solid var(--b1)'}}>
+            <button className="btn btn-red" onClick={save} disabled={!form.title.trim()&&!form.actions.trim()&&!photo} style={{minWidth:200}}>Guardar registro · +20 XP</button>
+            <button className="btn btn-ghost" onClick={()=>setShowForm(false)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {/* Entries */}
+      {entries.length===0&&!showForm&&(
+        <div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}>
+          <div style={{fontSize:32,marginBottom:12,opacity:.3}}>↑</div>
+          <div style={{fontSize:14,marginBottom:6}}>Sin registros aún</div>
+          <div style={{fontSize:12}}>Documenta quién eres hoy para comparar con quién serás mañana.</div>
+        </div>
+      )}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:14}}>
+        {entries.map(e=>(
+          <div key={e.id} className="card" style={{cursor:'pointer'}} onClick={()=>setExpandId(expandId===e.id?null:e.id)}>
+            {e.photo&&<img src={e.photo} alt="" style={{width:'100%',height:180,objectFit:'cover',borderRadius:6,marginBottom:14,border:'1px solid var(--b1)'}}/>}
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:6}}>
+              <div style={{fontSize:14,fontWeight:600,flex:1,lineHeight:1.4}}>{e.title||'Registro'}</div>
+              <button onClick={ev=>{ev.stopPropagation();setProgress(p=>({...p,entries:p.entries.filter(x=>x.id!==e.id)}));}} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16,marginLeft:10,flexShrink:0}}>×</button>
+            </div>
+            <div style={{display:'flex',gap:6,marginBottom:10,flexWrap:'wrap'}}>
+              <span style={{fontSize:9,padding:'2px 7px',border:'1px solid var(--b2)',borderRadius:3,color:'var(--g2)',textTransform:'uppercase',letterSpacing:'.06em'}}>{e.category}</span>
+              <span style={{fontSize:10,color:'var(--g2)'}}>{e.date}</span>
+            </div>
+            {expandId===e.id&&(
+              <div style={{paddingTop:12,borderTop:'1px solid var(--b1)'}}>
+                {e.actions&&<div style={{marginBottom:12}}><div className="section-label">Acciones</div><div style={{fontSize:12,lineHeight:1.75,color:'var(--g1)'}}>{e.actions}</div></div>}
+                {e.goals&&<div style={{marginBottom:12}}><div className="section-label">Metas</div><div style={{fontSize:12,lineHeight:1.75,color:'var(--g1)'}}>{e.goals}</div></div>}
+                {e.memories&&<div><div className="section-label">Recuerdo</div><div style={{fontSize:12,lineHeight:1.75,color:'var(--g1)',fontStyle:'italic'}}>"{e.memories}"</div></div>}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
+
+// ─── Agreements ───────────────────────────────────────────────────────────────
+const AgreementsTab=memo(({agreements,setAgreements,addXP,user})=>{
+  const [showForm,setShowForm]=useState(false);
+  const [form,setForm]=useState({date:new Date().toISOString().slice(0,10),title:'',commitment:'',motivation:'',objectives:'',actions:'',avoid:'',signature:''});
+  const [expandId,setExpandId]=useState(null);
+  const [followUp,setFollowUp]=useState({});
+
+  const TEMPLATES=[
+    {label:'Hábito positivo',commitment:'Me comprometo a [hábito] todos los días sin excepciones.',motivation:'Porque quiero mejorar mi [área de vida] y ser la persona que aspiro a ser.',actions:'Empezar mañana mismo\nRegistrar cada día en la app\nRevisar semanalmente mi avance',avoid:'Excusas, posposición, saltarme días sin consecuencias.'},
+    {label:'Dejar conducta dañina',commitment:'Me comprometo a eliminar [conducta] de mi vida.',motivation:'Esta conducta me aleja de mis metas y daña mi [salud/relaciones/finanzas].',actions:'Identificar mis detonantes\nReemplazar con [alternativa sana]\nBuscar apoyo si lo necesito',avoid:'Justificar recaídas, minimizar el daño, negociar con mis propios límites.'},
+    {label:'Meta financiera',commitment:'Me comprometo a [meta financiera] antes del [fecha].',motivation:'La libertad financiera es una forma de libertad personal.',actions:'Definir cuánto ahorrar por semana\nEliminar gastos innecesarios\nRevisar progreso mensualmente',avoid:'Gastos impulsivos, ignorar deudas, vivir sin presupuesto.'},
+    {label:'Relaciones',commitment:'Me comprometo a [acción] con mi familia/pareja/amigos.',motivation:'Las relaciones son la base de una vida bien vivida.',actions:'Agendar tiempo específico\nEstar presente, sin distracciones\nEscuchar antes de hablar',avoid:'Cancelar planes, dar prioridad siempre al trabajo, descuidar lo importante.'},
+  ];
+
+  const resetForm=()=>setForm({date:new Date().toISOString().slice(0,10),title:'',commitment:'',motivation:'',objectives:'',actions:'',avoid:'',signature:user?.name||''});
+
+  const createAgreement=()=>{
+    if(!form.commitment?.trim())return;
+    setAgreements(ag=>[{id:Date.now(),...form,followUps:[],status:'active'},...ag]);
+    addXP(25,'Acuerdo personal creado');
+    resetForm();setShowForm(false);
+    toast('Acuerdo firmado','+25 XP','◉');
+  };
+
+  const toggleStatus=(id)=>setAgreements(ag=>ag.map(a=>a.id===id?{...a,status:a.status==='active'?'completed':'active'}:a));
+
+  const addFollowUp=(id,text,type='note')=>{
+    if(!text?.trim())return;
+    setAgreements(ag=>ag.map(a=>a.id===id?{...a,followUps:[...a.followUps,{id:Date.now(),date:new Date().toISOString().slice(0,10),text,type}]}:a));
+    setFollowUp(f=>({...f,[id]:''}));
+  };
+
+  return(
+    <div className="fade-in">
+      {/* Header */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20}}>
+        <div>
+          <div style={{fontSize:20,fontWeight:700,letterSpacing:'-.01em',marginBottom:4}}>Acuerdos Personales</div>
+          <div style={{fontSize:12,color:'var(--g1)'}}>{agreements.filter(a=>a.status==='active').length} activo(s) · {agreements.filter(a=>a.status==='completed').length} completado(s)</div>
+        </div>
+        <button className="btn btn-red" onClick={()=>{setShowForm(v=>!v);resetForm();}}>{showForm?'✕ Cancelar':'+ Nuevo acuerdo'}</button>
+      </div>
+
+      {/* ── Inline form ── */}
+      {showForm&&(
+        <div className="fade-in" style={{marginBottom:28}}>
+          {/* Templates */}
+          <div style={{marginBottom:20,paddingBottom:18,borderBottom:'1px solid var(--b1)'}}>
+            <div className="inp-label">Plantillas rápidas</div>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>
+              {TEMPLATES.map(t=>(<button key={t.label} onClick={()=>setForm(f=>({...f,commitment:t.commitment,motivation:t.motivation,actions:t.actions,avoid:t.avoid}))} className="btn btn-ghost btn-sm">{t.label}</button>))}
+            </div>
+          </div>
+
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20,marginBottom:20}}>
+            {/* Left */}
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <div><div className="inp-label">Nombre del acuerdo</div><input className="inp" placeholder="Ej. Acuerdo de disciplina financiera" value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))}/></div>
+              <div><div className="inp-label">Mi compromiso</div><textarea className="inp" rows={5} placeholder="Me comprometo a…" value={form.commitment} onChange={e=>setForm(f=>({...f,commitment:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/></div>
+              <div><div className="inp-label">Motivo — ¿por qué es importante?</div><textarea className="inp" rows={4} placeholder="Lo hago porque…" value={form.motivation} onChange={e=>setForm(f=>({...f,motivation:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/></div>
+              <div><div className="inp-label">Objetivos específicos</div><textarea className="inp" rows={3} placeholder="Quiero lograr…" value={form.objectives} onChange={e=>setForm(f=>({...f,objectives:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/></div>
+            </div>
+            {/* Right */}
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <div><div className="inp-label">Acciones concretas (una por línea)</div><textarea className="inp" rows={5} placeholder="Acción 1 · Acción 2 · Acción 3" value={form.actions} onChange={e=>setForm(f=>({...f,actions:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/></div>
+              <div><div className="inp-label">Cosas que evitaré</div><textarea className="inp" rows={4} placeholder="Evitaré…" value={form.avoid} onChange={e=>setForm(f=>({...f,avoid:e.target.value}))} style={{resize:'vertical',lineHeight:1.8}}/></div>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+                <div><div className="inp-label">Fecha de inicio</div><input className="inp" type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></div>
+                <div><div className="inp-label">Firma</div><input className="inp" placeholder="Tu nombre" value={form.signature} onChange={e=>setForm(f=>({...f,signature:e.target.value}))}/></div>
+              </div>
+              <div style={{background:'var(--s2)',border:'1px solid var(--b1)',borderRadius:8,padding:'16px'}}>
+                <div style={{fontSize:9,fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase',color:'var(--g2)',marginBottom:10}}>Un buen acuerdo incluye</div>
+                {['Compromiso claro y específico','Razón emocional poderosa','Acciones diarias medibles','Lo que evitarás sin excepciones'].map(t=>(<div key={t} style={{fontSize:12,color:'var(--g1)',padding:'6px 0',borderBottom:'1px solid var(--b1)',lineHeight:1.6}}>· {t}</div>))}
+              </div>
+            </div>
+          </div>
+          <div style={{display:'flex',gap:10,paddingTop:16,borderTop:'1px solid var(--b1)'}}>
+            <button className="btn btn-red" onClick={createAgreement} disabled={!form.commitment.trim()} style={{minWidth:220}}>Firmar acuerdo · +25 XP</button>
+            <button className="btn btn-ghost" onClick={()=>setShowForm(false)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {/* Agreements list */}
+      {agreements.length===0&&!showForm&&(
+        <div style={{textAlign:'center',padding:'60px 0',color:'var(--g2)'}}>
+          <div style={{fontSize:32,marginBottom:12,opacity:.3}}>◉</div>
+          <div style={{fontSize:14,marginBottom:6}}>Sin acuerdos aún</div>
+          <div style={{fontSize:12}}>Un acuerdo escrito contigo mismo tiene diez veces más peso que uno mental.</div>
+        </div>
+      )}
+
+      {agreements.map(a=>(
+        <div key={a.id} className="card" style={{marginBottom:12,opacity:a.status==='completed'?.55:1,transition:'opacity .2s'}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+            <div style={{flex:1,paddingRight:12}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:5}}>
+                <div style={{fontSize:14,fontWeight:700}}>{a.title||'Acuerdo'}</div>
+                <span style={{fontSize:9,padding:'2px 7px',border:'1px solid var(--b2)',borderRadius:3,color:a.status==='completed'?'var(--g2)':'var(--text)',textTransform:'uppercase',letterSpacing:'.06em'}}>{a.status==='completed'?'Cumplido':'Activo'}</span>
+              </div>
+              <div style={{fontSize:11,color:'var(--g2)'}}>{a.date} · Firmado: {a.signature}</div>
+            </div>
+            <div style={{display:'flex',gap:8,flexShrink:0}}>
+              <button className="btn btn-ghost btn-sm" onClick={()=>toggleStatus(a.id)}>{a.status==='active'?'Marcar cumplido':'Reactivar'}</button>
+              <button onClick={()=>setExpandId(expandId===a.id?null:a.id)} style={{background:'none',border:'none',color:'var(--g2)',cursor:'pointer',fontSize:11}}>{expandId===a.id?'↑':'↓'}</button>
+              <button onClick={()=>setAgreements(ag=>ag.filter(x=>x.id!==a.id))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:16}}>×</button>
+            </div>
+          </div>
+
+          <div style={{fontSize:13,lineHeight:1.75,color:'var(--g1)',fontStyle:'italic',paddingBottom:expandId===a.id?0:4}}>"{a.commitment}"</div>
+
+          {expandId===a.id&&(
+            <div style={{marginTop:16,paddingTop:16,borderTop:'1px solid var(--b1)'}}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20,marginBottom:16}}>
+                <div>
+                  {[['Motivo',a.motivation],['Objetivos',a.objectives]].map(([l,v])=>v&&(
+                    <div key={l} style={{marginBottom:14}}>
+                      <div className="section-label">{l}</div>
+                      <div style={{fontSize:13,lineHeight:1.75,color:'var(--text)',whiteSpace:'pre-wrap'}}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  {[['Acciones',a.actions],['Evitaré',a.avoid]].map(([l,v])=>v&&(
+                    <div key={l} style={{marginBottom:14}}>
+                      <div className="section-label">{l}</div>
+                      <div style={{fontSize:13,lineHeight:1.75,color:'var(--text)',whiteSpace:'pre-wrap'}}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Follow-up */}
+              <div style={{paddingTop:14,borderTop:'1px solid var(--b1)'}}>
+                <div className="section-label">Seguimiento</div>
+                <div style={{display:'flex',gap:8,marginBottom:12}}>
+                  <input className="inp" style={{flex:1}} placeholder="Nota de avance o recaída…" value={followUp[a.id]||''} onChange={e=>setFollowUp(f=>({...f,[a.id]:e.target.value}))} onKeyDown={e=>e.key==='Enter'&&addFollowUp(a.id,followUp[a.id])}/>
+                  <button className="btn btn-ghost btn-sm" onClick={()=>addFollowUp(a.id,followUp[a.id],'note')}>+ Nota</button>
+                  <button className="btn btn-ghost btn-sm" onClick={()=>addFollowUp(a.id,followUp[a.id],'relapse')}>+ Recaída</button>
+                </div>
+                {(a.followUps||[]).length===0&&<div style={{fontSize:11,color:'var(--g3)',padding:'8px 0'}}>Sin seguimiento aún.</div>}
+                {[...(a.followUps||[])].reverse().map(f=>(
+                  <div key={f.id} style={{display:'flex',gap:10,padding:'9px 0',borderBottom:'1px solid var(--b1)',alignItems:'flex-start'}}>
+                    <div style={{fontSize:11,color:f.type==='relapse'?'var(--g2)':'var(--g1)',flexShrink:0,paddingTop:1}}>{f.type==='relapse'?'↩':'✓'}</div>
+                    <div style={{flex:1,fontSize:12,lineHeight:1.65}}>{f.text}</div>
+                    <div style={{fontSize:10,color:'var(--g3)',flexShrink:0}}>{f.date}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+});
+
+// ─── Books ───────────────────────────────────────────────────────────────────
+const BooksTab=memo(({books,setBooks})=>{
+  const [showAdd,setShowAdd]=useState(false);
+  const [nb,setNb]=useState({title:'',author:'',status:'reading',rating:0,pages:'',notes:'',lessons:[]});
+  const [newL,setNewL]=useState('');
+  const [expandId,setExpandId]=useState(null);
+  const STATUSES=[{id:'reading',label:'Leyendo',color:'var(--g1)'},{id:'done',label:'Leído',color:'var(--g1)'},{id:'pending',label:'Por leer',color:'var(--g2)'}];
+  const STARS=[1,2,3,4,5];
+
+  const save=()=>{
+    if(!nb.title.trim())return;
+    setBooks(bs=>[...bs,{id:Date.now(),...nb,pages:parseInt(nb.pages)||0,addedAt:new Date().toISOString().slice(0,10)}]);
+    setNb({title:'',author:'',status:'reading',rating:0,pages:'',notes:'',lessons:[]});
+    setNewL('');setShowAdd(false);
+    toast('Libro agregado','Registrado en tu biblioteca.');
+  };
+
+  const byStatus=(s)=>books.filter(b=>b.status===s);
+
+  return(
+    <div className="fade-in">
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}>
+        <div>
+          <div style={{fontSize:15,fontWeight:600,marginBottom:2}}>Biblioteca</div>
+          <div style={{fontSize:11,color:'var(--g1)'}}>{books.filter(b=>b.status==='done').length} leído(s) · {books.filter(b=>b.status==='reading').length} en progreso</div>
+        </div>
+        <button className="btn btn-red" onClick={()=>setShowAdd(v=>!v)}>{showAdd?'✕ Cancelar':'+ Nuevo libro'}</button>
+      </div>
+
+      {showAdd&&(
+        <div className="card fade-in" style={{marginBottom:14}}>
+          <div className="section-label">Agregar libro</div>
+          <div className="grid-2" style={{marginBottom:10}}>
+            <div><div className="inp-label">Título</div><input className="inp" value={nb.title} onChange={e=>setNb(b=>({...b,title:e.target.value}))} placeholder="Título del libro"/></div>
+            <div><div className="inp-label">Autor</div><input className="inp" value={nb.author} onChange={e=>setNb(b=>({...b,author:e.target.value}))} placeholder="Nombre del autor"/></div>
+          </div>
+          <div className="grid-2" style={{marginBottom:10}}>
+            <div>
+              <div className="inp-label">Estado</div>
+              <div style={{display:'flex',gap:6}}>
+                {STATUSES.map(s=>(<button key={s.id} onClick={()=>setNb(b=>({...b,status:s.id}))} className="btn btn-sm" style={{background:nb.status===s.id?'var(--s3)':'transparent',color:nb.status===s.id?s.color:'var(--g1)',border:`1px solid ${nb.status===s.id?'var(--b2)':'var(--b1)'}`}}>{s.label}</button>))}
+              </div>
+            </div>
+            <div>
+              <div className="inp-label">Páginas (opcional)</div>
+              <input className="inp" type="number" value={nb.pages} onChange={e=>setNb(b=>({...b,pages:e.target.value}))} placeholder="300"/>
+            </div>
+          </div>
+          <div style={{marginBottom:10}}>
+            <div className="inp-label">Calificación</div>
+            <div style={{display:'flex',gap:6}}>
+              {STARS.map(s=>(<span key={s} onClick={()=>setNb(b=>({...b,rating:s}))} style={{fontSize:18,cursor:'pointer',color:s<=nb.rating?'var(--g1)':'var(--g3)',transition:'color .12s'}}>★</span>))}
+            </div>
+          </div>
+          <div style={{marginBottom:10}}>
+            <div className="inp-label">Notas / resumen (opcional)</div>
+            <textarea className="inp" value={nb.notes} onChange={e=>setNb(b=>({...b,notes:e.target.value}))} placeholder="Ideas principales, citas, reflexiones..." rows={3} style={{resize:'vertical',fontFamily:'inherit'}}/>
+          </div>
+          <div style={{marginBottom:14}}>
+            <div className="inp-label">Lecciones aprendidas</div>
+            <div className="card-inner">
+              {nb.lessons.map((l,i)=>(<div key={i} style={{display:'flex',gap:8,padding:'5px 0',fontSize:12,borderBottom:i<nb.lessons.length-1?'1px solid var(--b1)':'none',alignItems:'center'}}>
+                <span style={{color:'var(--g2)'}}>·</span><span style={{flex:1}}>{l}</span>
+                <button onClick={()=>setNb(b=>({...b,lessons:b.lessons.filter((_,j)=>j!==i)}))} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer'}}>×</button>
+              </div>))}
+              <input className="inp" value={newL} onChange={e=>setNewL(e.target.value)}
+                onKeyDown={e=>{if(e.key==='Enter'&&newL.trim()){setNb(b=>({...b,lessons:[...b.lessons,newL.trim()]}));setNewL('');}}}
+                placeholder="Escribe una lección y presiona Enter" style={{marginTop:nb.lessons.length?8:0,fontSize:12}}/>
+            </div>
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <button className="btn btn-red btn-sm" disabled={!nb.title.trim()} onClick={save}>Guardar</button>
+            <button className="btn btn-ghost btn-sm" onClick={()=>setShowAdd(false)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {/* Stats bar */}
+      {books.length>0&&(
+        <div className="grid-3" style={{marginBottom:14}}>
+          {[['Leídos',books.filter(b=>b.status==='done').length,'var(--g1)'],['En progreso',books.filter(b=>b.status==='reading').length,'var(--g1)'],['Por leer',books.filter(b=>b.status==='pending').length,'var(--g1)']].map(([l,v,c])=>(
+            <div key={l} className="card-inner" style={{textAlign:'center'}}>
+              <div style={{fontSize:22,fontWeight:700,color:c,marginBottom:4}}>{v}</div>
+              <div style={{fontSize:10,color:'var(--g2)',textTransform:'uppercase',letterSpacing:'.08em'}}>{l}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Books by status */}
+      {STATUSES.map(st=>{
+        const items=byStatus(st.id);
+        if(!items.length)return null;
+        return(
+          <div key={st.id} style={{marginBottom:20}}>
+            <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:10}}>
+              <div style={{width:6,height:6,borderRadius:'50%',background:st.color}}/>
+              <div className="section-label" style={{marginBottom:0,color:st.color}}>{st.label} — {items.length}</div>
+            </div>
+            <div style={{display:'flex',flexDirection:'column',gap:8}}>
+              {items.map(b=>{
+                const expanded=expandId===b.id;
+                return(
+                  <div key={b.id} className="card" style={{cursor:'pointer'}} onClick={()=>setExpandId(expanded?null:b.id)}>
+                    <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between'}}>
+                      <div style={{flex:1,paddingRight:12}}>
+                        <div style={{fontSize:13,fontWeight:600,marginBottom:3}}>{b.title}</div>
+                        <div style={{fontSize:11,color:'var(--g1)',marginBottom:b.rating?6:0}}>{b.author||'—'}{b.pages?' · '+b.pages+' págs':''}</div>
+                        {b.rating>0&&<div style={{fontSize:13}}>{STARS.map(s=>(<span key={s} style={{color:s<=b.rating?'var(--g1)':'var(--g3)'}}>★</span>))}</div>}
+                      </div>
+                      <div style={{display:'flex',gap:8,alignItems:'center'}}>
+                        <div style={{fontSize:9,padding:'2px 6px',border:`1px solid ${st.color}55`,borderRadius:2,color:st.color,fontWeight:600,letterSpacing:'.06em',textTransform:'uppercase'}}>{st.label}</div>
+                        <button onClick={e=>{e.stopPropagation();setBooks(bs=>bs.filter(x=>x.id!==b.id));}} style={{background:'none',border:'none',color:'var(--g3)',cursor:'pointer',fontSize:14}}>×</button>
+                      </div>
+                    </div>
+                    {expanded&&(
+                      <div style={{marginTop:14,paddingTop:14,borderTop:'1px solid var(--b1)'}}>
+                        {/* Status change */}
+                        <div style={{marginBottom:12}}>
+                          <div className="inp-label" style={{marginBottom:6}}>Cambiar estado</div>
+                          <div style={{display:'flex',gap:6}}>
+                            {STATUSES.map(s=>(<button key={s.id} onClick={e=>{e.stopPropagation();setBooks(bs=>bs.map(x=>x.id===b.id?{...x,status:s.id}:x));}} className="btn btn-sm" style={{background:b.status===s.id?'var(--s3)':'transparent',color:b.status===s.id?s.color:'var(--g1)',border:`1px solid ${b.status===s.id?'var(--b2)':'var(--b1)'}`}}>{s.label}</button>))}
+                          </div>
+                        </div>
+                        {b.notes&&(
+                          <div style={{marginBottom:12}}>
+                            <div className="inp-label" style={{marginBottom:6}}>Notas</div>
+                            <div style={{fontSize:12,color:'var(--g1)',lineHeight:1.7,background:'var(--s2)',borderRadius:4,padding:'10px 12px'}}>{b.notes}</div>
+                          </div>
+                        )}
+                        {b.lessons?.length>0&&(
+                          <div>
+                            <div className="inp-label" style={{marginBottom:6}}>Lecciones aprendidas</div>
+                            {b.lessons.map((l,i)=>(<div key={i} style={{display:'flex',gap:8,padding:'5px 0',fontSize:12,borderTop:i>0?'1px solid var(--b1)':'none',color:'var(--g1)'}}>
+                              <span style={{color:'var(--text)',flexShrink:0}}>·</span><span>{l}</span>
+                            </div>))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      {books.length===0&&!showAdd&&(
+        <div style={{textAlign:'center',padding:'48px 0',color:'var(--g2)'}}>
+          <div style={{fontSize:32,marginBottom:12}}>□</div>
+          <div style={{fontSize:13,marginBottom:4}}>Tu biblioteca está vacía</div>
+          <div style={{fontSize:11}}>Agrega libros que leas y registra lo que aprendes</div>
+        </div>
+      )}
+    </div>
+  </div>
+  );
+});
+
+// ─── Mount (no StrictMode = no double-render flicker) ────────────────────────
+try{
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+}catch(e){
+  document.getElementById('root').innerHTML='<div style="color:#f0f0f0;font-family:monospace;padding:40px;background:#080808;min-height:100vh"><h2 style="color:#fff;margin-bottom:16px">Error al iniciar KRONOS</h2><pre style="color:#888;font-size:13px;white-space:pre-wrap">'+e.message+'</pre></div>';
+  console.error('KRONOS mount error:',e);
+}
+</script>
+</body>
+</html>
